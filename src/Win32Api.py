@@ -161,6 +161,9 @@ UnhookWindowsHookEx = _Proto(user32, "UnhookWindowsHookEx", w.BOOL, w.HHOOK)
 CallNextHookEx = _Proto(user32, "CallNextHookEx", LRESULT, w.HHOOK, ctypes.c_int, w.WPARAM, w.LPARAM)
 GetMessageW = _Proto(user32, "GetMessageW", w.BOOL, ctypes.POINTER(w.MSG), w.HWND, w.UINT, w.UINT)
 PostThreadMessageW = _Proto(user32, "PostThreadMessageW", w.BOOL, w.DWORD, w.UINT, w.WPARAM, w.LPARAM)
+PeekMessageW = _Proto(user32, "PeekMessageW", w.BOOL, ctypes.POINTER(w.MSG), w.HWND, w.UINT, w.UINT, w.UINT)
+RegisterHotKey = _Proto(user32, "RegisterHotKey", w.BOOL, w.HWND, ctypes.c_int, w.UINT, w.UINT)
+UnregisterHotKey = _Proto(user32, "UnregisterHotKey", w.BOOL, w.HWND, ctypes.c_int)
 
 # Processes
 GetCurrentThreadId = _Proto(kernel32, "GetCurrentThreadId", w.DWORD)

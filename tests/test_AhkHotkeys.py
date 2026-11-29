@@ -134,6 +134,13 @@ def test_SuspendKeepsOnlyExemptHotkeys():
     assert _Press(matcher, F7)[0].fire == ["F7"]
 
 
+def test_PanicHotkeyFiresSuspendedWithoutExemption():
+    matcher = _Matcher("F5")
+    matcher.panic.add("f5")
+    matcher.suspended = True
+    assert _Press(matcher, F5)[0].fire == ["F5"]
+
+
 def test_DisabledHotkeyDoesNotFire():
     matcher = _Matcher("F5")
     matcher.enabled.discard("f5")

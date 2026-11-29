@@ -94,6 +94,8 @@ class HotkeyMatcher:
         self.hotkeys: dict[str, HotkeySpec] = {}
         self.enabled: set[str] = set()
         self.exempt: set[str] = set()
+        # Hotkey option "Panic": fires while suspended whatever SetSuspendExempt says
+        self.panic: set[str] = set()
         self.suspended = False
         # hotkey name -> input level (Hotkey option I<n>); generated input fires a hotkey only from a higher SendLevel
         self.levels: dict[str, int] = {}
@@ -112,7 +114,7 @@ class HotkeyMatcher:
 
     def _Active(self) -> list[HotkeySpec]:
         return [spec for name, spec in self.hotkeys.items()
-                if (name in self.enabled) and ((not self.suspended) or (name in self.exempt))
+                if (name in self.enabled) and ((not self.suspended) or (name in self.exempt) or (name in self.panic))
                 and ((self._eventLevel is None) or (self.levels.get(name, 0) < self._eventLevel))]
 
     def _Modifiers(self, excluding: int) -> set[str]:

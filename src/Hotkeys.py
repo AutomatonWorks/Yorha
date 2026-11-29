@@ -12,7 +12,7 @@ import threading
 from collections.abc import Callable
 from ctypes import wintypes
 
-from yorha import HotkeyContext, InputCapture, InputLevel, KeyCodes
+from yorha import HotkeyContext, InputCapture, InputLevel, KeyCodes, SystemHotkeys
 from yorha import Input as ahk_input
 from yorha import Win32Api as api
 from yorha.HotkeyMatcher import MENU_MASK_KEY, Decision, HotkeyMatcher, IsMouseHotkey, ParseHotkey
@@ -66,8 +66,12 @@ def _Key(name: str) -> str:
 def Hotkey(name: str, callback: Callable[[str], object] | None = None, options: str = "") -> None:
     """Hotkey(name, callback, options): registers or updates a hotkey; options "On"/"Off", "S" (keeps working
     while suspended), "S0" and "I<level>" (input level: generated input fires it only from a higher SendLevel;
-    P<n>/T<n> ignored). Without a callback it only switches an existing hotkey."""
+    P<n>/T<n> ignored). Without a callback it only switches an existing hotkey.
+    "Panic" (a yorha addition): every press runs on a thread of its own and fires in any state. Windows
+    delivers it (RegisterHotKey, see SystemHotkeys) when it can; otherwise the hook fires it even suspended."""
     words = {word.lower() for word in options.split()}
+    if (callback is not None) and ("panic" in words) and _RegisterSystemHotkey(name, callback):
+        return
     key = _Key(name)
     with _lock:
         if callback is None:
@@ -88,18 +92,30 @@ def Hotkey(name: str, callback: Callable[[str], object] | None = None, options: 
         for word in words:
             if (word[:1] == "i") and word[1:].isdigit():
                 _matcher.levels[key] = int(word[1:])
+        if "panic" in words:
+            _matcher.panic.add(key)
         needsMouse = IsMouseHotkey(_matcher.hotkeys[key])
     if needsMouse and _hook["thread_id"] and (_hook["mouse"] is None):
         api.PostThreadMessageW(_hook["thread_id"], WM_APP_INSTALL_MOUSE, 0, 0)
 
 
+def _RegisterSystemHotkey(name: str, callback: Callable[[str], object]) -> bool:
+    spec = ParseHotkey(name)
+    if SystemHotkeys.Register(spec, lambda: _StartOwnThread(callback, name, _kernel32.GetTickCount())):
+        return True
+    log.warning("Panic hotkey %s runs on the hook: Windows does not take it as a system hotkey", name)
+    return False
+
+
 def ClearHotkeys() -> None:
     """Drops every hotkey, so the settings can register them again. Keys held right now still release
     cleanly: the hook keeps what it swallowed."""
+    SystemHotkeys.UnregisterAll()
     with _lock:
         _matcher.hotkeys.clear()
         _matcher.enabled.clear()
         _matcher.exempt.clear()
+        _matcher.panic.clear()
         _matcher.levels.clear()
         _matcher.ClearPending()
         _callbacks.clear()
@@ -142,10 +158,13 @@ def _Decide(vk: int, extended: bool, up: bool, level: int | None) -> bool:
     with _lock:
         decision: Decision = _matcher.event(vk, extended, up, level)
         # decision.fire holds the hotkey names as registered (A_ThisHotkey); the tables are keyed by _key(name)
-        callbacks = [(_callbacks[_Key(name)], name) for name in decision.fire]
+        callbacks = [(_callbacks[_Key(name)], name, _Key(name) in _matcher.panic) for name in decision.fire]
     pressedTick = _kernel32.GetTickCount()
-    for callback, name in callbacks:
-        _queue.put(functools.partial(_RunHotkey, callback, name, pressedTick))
+    for callback, name, panic in callbacks:
+        if panic:
+            _StartOwnThread(callback, name, pressedTick)
+        else:
+            _queue.put(functools.partial(_RunHotkey, callback, name, pressedTick))
     if decision.mask:
         ahk_input.TapKey(MENU_MASK_KEY)
     if decision.replay is not None:
@@ -303,6 +322,11 @@ def _RunHotkey(callback: Callable[[str], object], name: str, pressedTick: int) -
         log.exception("Hotkey %s callback raised", name)
     finally:
         HotkeyContext.HotkeyFinished()
+
+
+def _StartOwnThread(callback: Callable[[str], object], name: str, pressedTick: int) -> None:
+    threading.Thread(target=_RunHotkey, args=(callback, name, pressedTick), name=f"hotkey {name}",
+                     daemon=True).start()
 
 
 def Dispatch(callback: Callable[[], object]) -> None:
