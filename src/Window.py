@@ -28,6 +28,8 @@ ACTIVATE_ATTEMPTS = 2
 _CRITERIA = re.compile(r"\s*\bahk_(exe|pid|id|class)\s+", re.IGNORECASE)
 _settings = {"detect_hidden": False, "win_delay": 100}
 _lastFound = [0]
+FOUND_CACHE_SIZE = 64
+_foundByTitle: dict[tuple[str, bool], int] = {}
 
 
 @dataclass(frozen=True)
@@ -170,8 +172,17 @@ def _Find(title: str | int) -> int:
         return criteria.hwnd if api.IsWindow(criteria.hwnd) else 0
     if criteria.hwnd:
         return criteria.hwnd if (api.IsWindow(criteria.hwnd) and _Candidate(criteria, criteria.hwnd)) else 0
+    # Walking every top-level window costs ~1-2 ms and timers look the same window up many times a second:
+    # the last match is checked first and the walk runs only when it no longer matches.
+    cacheKey = (title, _settings["detect_hidden"])
+    cached = _foundByTitle.get(cacheKey, 0)
+    if cached and api.IsWindow(cached) and _Candidate(criteria, cached):
+        return cached
     for hwnd in _TopLevelWindows():
         if _Candidate(criteria, hwnd):
+            if len(_foundByTitle) >= FOUND_CACHE_SIZE:
+                _foundByTitle.clear()
+            _foundByTitle[cacheKey] = hwnd
             return hwnd
     return 0
 
