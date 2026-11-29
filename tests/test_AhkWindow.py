@@ -1,8 +1,10 @@
+import ctypes
 import sys
+from ctypes import wintypes
 
 import pytest
 
-from yorha import MonitorGet, MonitorGetCount, MonitorGetPrimary, MouseGetPos, TargetError, WinExist, WinGetPos
+from yorha import Coordinates, MonitorGet, MonitorGetCount, MonitorGetPrimary, MouseGetPos, TargetError, WinExist, WinGetPos
 from yorha import Win32Api as api
 from yorha.Window import ParseWinTitle, WinCriteria, WindowMatches
 
@@ -41,13 +43,18 @@ def test_ExeMatchesNameCaseInsensitivelyOrFullPath():
 
 
 @windowsOnly
-def test_ActiveWindowAndMonitorOnThisMachine():
-    assert WinExist("A") != 0
-    left, top, right, bottom = MonitorGet(1)
-    assert (right > left) and (bottom > top)
-    assert MonitorGetCount() >= 1
-    x, y = MouseGetPos()
-    assert isinstance(x, int) and isinstance(y, int)
+def test_ActiveWindowAndMonitorOnThisMachine(monkeypatch):
+    SM_CMONITORS = 80
+    foreground = api.GetForegroundWindow()
+    assert foreground != 0
+    assert WinExist("A") == foreground
+    assert MonitorGetCount() == api.GetSystemMetrics(SM_CMONITORS)
+    left, top, right, bottom = MonitorGet(MonitorGetPrimary())
+    assert (right - left, bottom - top) == (api.GetSystemMetrics(0), api.GetSystemMetrics(1))
+    monkeypatch.setattr(Coordinates, "_modes", {**Coordinates._modes, "mouse": Coordinates.SCREEN})
+    point = wintypes.POINT()
+    api.GetCursorPos(ctypes.byref(point))
+    assert MouseGetPos() == (point.x, point.y)
 
 
 @windowsOnly

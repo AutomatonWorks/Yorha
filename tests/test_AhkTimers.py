@@ -5,6 +5,9 @@ import pytest
 
 from yorha import ClearStop, MacroStopped, MarkMacroThread, RequestStop, SetPaused, SetTimer, SetTimerOnOwnThread, Sleep
 
+WAIT_S = 3.0
+PERIOD_MS = 20
+
 
 def _Counter():
     calls = []
@@ -15,43 +18,64 @@ def _Counter():
     return Tick, calls
 
 
+def _SentinelAfter(delayMs):
+    """A one-shot on the shared timer thread; it runs after every timer due before it, so once it has fired
+    anything that would have ticked in the meantime already has."""
+    fired = threading.Event()
+
+    def Sentinel():
+        fired.set()
+
+    SetTimer(Sentinel, -delayMs)
+    return fired
+
+
 def test_NegativePeriodRunsOnce():
     tick, calls = _Counter()
-    SetTimer(tick, -20)
-    time.sleep(0.2)
+    SetTimer(tick, -PERIOD_MS)
+    assert _SentinelAfter(5 * PERIOD_MS).wait(WAIT_S)
     assert len(calls) == 1
 
 
 def test_PositivePeriodRepeatsUntilDeleted():
-    tick, calls = _Counter()
-    SetTimer(tick, 20)
-    time.sleep(0.25)
-    SetTimer(tick, 0)
-    count = len(calls)
-    time.sleep(0.1)
-    assert count >= 3
-    assert len(calls) == count
+    calls = []
+    reached = threading.Event()
+    wanted = 5
+
+    def Tick():
+        calls.append(time.monotonic())
+        if len(calls) == wanted:
+            SetTimer(Tick, 0)
+            reached.set()
+
+    SetTimer(Tick, PERIOD_MS)
+    assert reached.wait(WAIT_S)
+    assert _SentinelAfter(5 * PERIOD_MS).wait(WAIT_S)
+    assert len(calls) == wanted
+    gaps = [later - earlier for earlier, later in zip(calls, calls[1:])]
+    assert min(gaps) >= (PERIOD_MS * 0.75) / 1000
 
 
 def test_DeleteBeforeItFires():
     tick, calls = _Counter()
     SetTimer(tick, -50)
     SetTimer(tick, 0)
-    time.sleep(0.12)
+    assert _SentinelAfter(100).wait(WAIT_S)
     assert calls == []
 
 
 def test_RaisingCallbackKeepsItsTimer(caplog):
     calls = []
+    twice = threading.Event()
 
     def Boom():
         calls.append(1)
+        if len(calls) >= 2:
+            twice.set()
         raise RuntimeError("boom")
 
-    SetTimer(Boom, 20)
-    deadline = time.monotonic() + 2.0
-    while (len(calls) < 2) and (time.monotonic() < deadline):
-        time.sleep(0.01)
+    SetTimer(Boom, PERIOD_MS)
+    assert twice.wait(WAIT_S)
     SetTimer(Boom, 0)
     assert len(calls) >= 2
     assert "boom" in caplog.text
@@ -81,8 +105,14 @@ def cleanStop():
 
 
 def test_SleepRaisesMacroStoppedAfterAStop(cleanStop):
-    outcome, thread = _RunMacro(lambda: Sleep(5000))
-    time.sleep(0.1)
+    sleeping = threading.Event()
+
+    def Body():
+        sleeping.set()
+        Sleep(5000)
+
+    outcome, thread = _RunMacro(Body)
+    assert sleeping.wait(WAIT_S)
     RequestStop()
     thread.join(1)
     assert outcome == ["stopped"]
@@ -100,13 +130,20 @@ def test_SleepHoldsWhilePaused(cleanStop):
 
 def test_ATimerTheMacroSetsRunsApartAndAStopInterruptsIt():
     started = threading.Event()
+    ended = threading.Event()
     seen = {}
 
     def rotation():
         seen["thread"] = threading.current_thread().name
         started.set()
-        Sleep(5000)
-        seen["finished"] = True
+        try:
+            Sleep(5000)
+            seen["finished"] = True
+        except MacroStopped:
+            seen["stopped"] = True
+            raise
+        finally:
+            ended.set()
 
     def Macro():
         MarkMacroThread()
@@ -116,33 +153,42 @@ def test_ATimerTheMacroSetsRunsApartAndAStopInterruptsIt():
     setter = threading.Thread(target=Macro)
     setter.start()
     setter.join()
-    assert started.wait(2)
+    assert started.wait(WAIT_S)
     RequestStop()
-    time.sleep(0.3)
+    assert ended.wait(WAIT_S)
     ClearStop()
     assert seen["thread"] == "macro-timers"
+    assert seen["stopped"] is True
     assert "finished" not in seen
 
 
 def test_OwnThreadTimerKeepsTickingWhileTheSharedThreadIsBusy():
-    tick, calls = _Counter()
+    calls = []
     names = []
     release = threading.Event()
+    slowEntered = threading.Event()
+    reached = threading.Event()
+    wanted = 5
 
     def Slow():
-        release.wait(1.0)
+        slowEntered.set()
+        release.wait(WAIT_S)
 
     def Own():
         names.append(threading.current_thread().name)
-        tick()
+        calls.append(time.monotonic())
+        if len(calls) == wanted:
+            SetTimer(Own, 0)
+            reached.set()
 
     SetTimer(Slow, -1)
-    SetTimerOnOwnThread(Own, 20, "test-own")
-    time.sleep(0.25)
-    SetTimer(Own, 0)
-    count = len(calls)
+    assert slowEntered.wait(WAIT_S)
+    SetTimerOnOwnThread(Own, PERIOD_MS, "test-own")
+    ticked = reached.wait(WAIT_S)
+    stillBusy = not release.is_set()
     release.set()
-    time.sleep(0.1)
-    assert count >= 3
-    assert len(calls) == count
+    assert ticked
+    assert stillBusy
+    assert _SentinelAfter(5 * PERIOD_MS).wait(WAIT_S)
+    assert len(calls) == wanted
     assert set(names) == {"test-own"}
