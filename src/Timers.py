@@ -3,8 +3,8 @@
 Timers set from the macro thread (combat loops, rotation watchers) belong to the macro: they run
 on their own "macro-timers" thread, which a stop interrupts at its next wait (MacroStopped deletes
 every macro timer) and a pause holds, like the macro itself. Every other timer runs on the
-"ahk-timers" thread, one callback at a time, so a long rotation never holds up ExitOnGameClose
-and the other background checks.
+"ahk-timers" thread, one callback at a time, so a long rotation never holds up the background
+checks.
 """
 
 from __future__ import annotations
