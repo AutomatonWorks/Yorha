@@ -50,6 +50,8 @@ _lastEvent = [0]
 
 _matcher = HotkeyMatcher()
 _callbacks: dict[str, Callable[[str], object]] = {}
+# Panic hotkeys Windows delivers (SystemHotkeys): hotkey key -> the name they were registered with
+_systemNames: dict[str, str] = {}
 _lock = threading.Lock()
 _queue: queue.Queue[Callable[[], object] | None] = queue.Queue()
 _hook = {"thread": None, "thread_id": 0, "keyboard": None, "mouse": None, "dispatcher": None}
@@ -70,9 +72,16 @@ def Hotkey(name: str, callback: Callable[[str], object] | None = None, options: 
     "Panic" (a yorha addition): every press runs on a thread of its own and fires in any state. Windows
     delivers it (RegisterHotKey, see SystemHotkeys) when it can; otherwise the hook fires it even suspended."""
     words = {word.lower() for word in options.split()}
-    if (callback is not None) and ("panic" in words) and _RegisterSystemHotkey(name, callback):
-        return
     key = _Key(name)
+    if (callback is not None) and ("panic" in words) and _RegisterSystemHotkey(name, callback):
+        with _lock:
+            _systemNames[key] = name
+        return
+    with _lock:
+        systemName = _systemNames.get(key)
+    if (callback is None) and (systemName is not None):
+        _SwitchSystemHotkey(systemName, words)
+        return
     with _lock:
         if callback is None:
             if key not in _matcher.hotkeys:
@@ -107,11 +116,19 @@ def _RegisterSystemHotkey(name: str, callback: Callable[[str], object]) -> bool:
     return False
 
 
+def _SwitchSystemHotkey(name: str, words: set[str]) -> None:
+    if "off" in words:
+        SystemHotkeys.SetEnabled(name, False)
+    elif ("on" in words) and (not SystemHotkeys.SetEnabled(name, True)):
+        log.warning("Panic hotkey %s could not be switched back on: another program owns the key", name)
+
+
 def ClearHotkeys() -> None:
     """Drops every hotkey, so the settings can register them again. Keys held right now still release
     cleanly: the hook keeps what it swallowed."""
     SystemHotkeys.UnregisterAll()
     with _lock:
+        _systemNames.clear()
         _matcher.hotkeys.clear()
         _matcher.enabled.clear()
         _matcher.exempt.clear()

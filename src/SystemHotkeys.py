@@ -10,6 +10,7 @@ import queue
 import threading
 from collections.abc import Callable
 from ctypes import wintypes
+from typing import NamedTuple
 
 from yorha import Win32Api as api
 from yorha.HotkeyMatcher import HotkeySpec, IsMouseHotkey
@@ -26,11 +27,21 @@ MOD_NOREPEAT = 0x4000
 MODIFIER_FLAGS = {"^": MOD_CONTROL, "!": MOD_ALT, "+": MOD_SHIFT, "#": MOD_WIN}
 REQUEST_TIMEOUT_S = 2.0
 
+
+class _Entry(NamedTuple):
+    hotkeyId: int
+    modifiers: int
+    vk: int
+    onPress: Callable[[], None]
+
+
 _thread: dict = {"thread": None, "id": 0}
 _ready = threading.Event()
 _requests: queue.Queue[Callable[[], None]] = queue.Queue()
-# hotkey name -> (RegisterHotKey id, onPress); touched only on the loop thread
-_registered: dict[str, tuple[int, Callable[[], None]]] = {}
+# hotkey name -> its registration; touched only on the loop thread
+_registered: dict[str, _Entry] = {}
+# switched Off: still known, but released by Windows so the focused window gets the key
+_off: set[str] = set()
 _ids = itertools.count(1)
 
 
@@ -53,10 +64,32 @@ def Register(spec: HotkeySpec, onPress: Callable[[], None]) -> bool:
         hotkeyId = next(_ids)
         if not api.RegisterHotKey(None, hotkeyId, modifiers, spec.key.vk):
             return False
-        _registered[spec.name] = (hotkeyId, onPress)
+        _registered[spec.name] = _Entry(hotkeyId, modifiers, spec.key.vk, onPress)
         return True
 
     return bool(_OnLoopThread(Add))
+
+
+def SetEnabled(name: str, enabled: bool) -> bool:
+    """Switches a registered hotkey On or Off; Off gives the key back to the focused window. False when
+    `name` is not registered, or Windows refuses it back (another program took the key while it was Off)."""
+    if _thread["id"] == 0:
+        return False
+
+    def Switch() -> bool:
+        entry = _registered.get(name)
+        if entry is None:
+            return False
+        if enabled and (name in _off):
+            if not api.RegisterHotKey(None, entry.hotkeyId, entry.modifiers, entry.vk):
+                return False
+            _off.discard(name)
+        elif (not enabled) and (name not in _off):
+            api.UnregisterHotKey(None, entry.hotkeyId)
+            _off.add(name)
+        return True
+
+    return bool(_OnLoopThread(Switch))
 
 
 def UnregisterAll() -> None:
@@ -72,8 +105,9 @@ def UnregisterAll() -> None:
 
 def _Remove(name: str) -> None:
     entry = _registered.pop(name, None)
-    if entry is not None:
-        api.UnregisterHotKey(None, entry[0])
+    if (entry is not None) and (name not in _off):
+        api.UnregisterHotKey(None, entry.hotkeyId)
+    _off.discard(name)
 
 
 def _OnLoopThread(fn: Callable[[], object]) -> object:
@@ -122,9 +156,9 @@ def _Loop() -> None:
 
 
 def _Fire(hotkeyId: int) -> None:
-    for registeredId, onPress in _registered.values():
-        if registeredId == hotkeyId:
-            onPress()
+    for entry in _registered.values():
+        if entry.hotkeyId == hotkeyId:
+            entry.onPress()
             return
 
 

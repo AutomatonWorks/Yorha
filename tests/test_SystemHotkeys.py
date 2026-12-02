@@ -11,6 +11,7 @@ windowsOnly = pytest.mark.skipif(sys.platform != "win32", reason="needs Register
 # a combo no keyboard has, so the test never steals a key somebody uses
 TEST_HOTKEY = "^!+F24"
 FIRE_TIMEOUT_S = 2.0
+NO_FIRE_WAIT_S = 0.5
 
 
 @pytest.mark.parametrize("name", ["Insert", "~Insert", "^!F8", "+Delete"])
@@ -40,6 +41,22 @@ def test_PanicHotkeyFiresOnItsOwnThreadWhileSuspended():
         assert threads == [f"hotkey {TEST_HOTKEY}"]
     finally:
         Suspend(False)
+        Hotkeys.ClearHotkeys()
+
+
+@windowsOnly
+def test_PanicHotkeySwitchedOffGivesTheKeyBackUntilSwitchedOn():
+    fired = threading.Event()
+    Hotkeys.Hotkey(TEST_HOTKEY, lambda _name: fired.set(), "Panic")
+    try:
+        Hotkeys.Hotkey(TEST_HOTKEY, None, "Off")
+        ahk_input.Send("^!+{F24}")
+        assert not fired.wait(NO_FIRE_WAIT_S)
+
+        Hotkeys.Hotkey(TEST_HOTKEY, None, "On")
+        ahk_input.Send("^!+{F24}")
+        assert fired.wait(FIRE_TIMEOUT_S)
+    finally:
         Hotkeys.ClearHotkeys()
 
 
