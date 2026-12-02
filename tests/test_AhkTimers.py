@@ -1,3 +1,4 @@
+import itertools
 import threading
 import time
 
@@ -52,7 +53,7 @@ def test_PositivePeriodRepeatsUntilDeleted():
     assert reached.wait(WAIT_S)
     assert _SentinelAfter(5 * PERIOD_MS).wait(WAIT_S)
     assert len(calls) == wanted
-    gaps = [later - earlier for earlier, later in zip(calls, calls[1:])]
+    gaps = [later - earlier for earlier, later in itertools.pairwise(calls)]
     assert min(gaps) >= (PERIOD_MS * 0.75) / 1000
 
 
