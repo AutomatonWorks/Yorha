@@ -4,7 +4,16 @@ from ctypes import wintypes
 
 import pytest
 
-from yorha import Coordinates, MonitorGet, MonitorGetCount, MonitorGetPrimary, MouseGetPos, TargetError, WinExist, WinGetPos
+from yorha import (
+    Coordinates,
+    MonitorGet,
+    MonitorGetCount,
+    MonitorGetPrimary,
+    MouseGetPos,
+    TargetError,
+    WinExist,
+    WinGetPos,
+)
 from yorha import Win32Api as api
 from yorha.Window import ParseWinTitle, WinCriteria, WindowMatches
 

@@ -4,7 +4,7 @@ Callable from any thread: the label lives on the Qt thread and the call is poste
 from __future__ import annotations
 
 import threading
-from typing import Callable
+from collections.abc import Callable
 
 from PySide6.QtCore import QCoreApplication, QObject, Qt, QThread, Signal
 from PySide6.QtGui import QCursor
