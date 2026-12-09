@@ -170,9 +170,15 @@ def PhysicalKeyDown(key: KeyCode) -> bool | None:
 # ---- hook thread ----
 
 
+def _SystemKeyDown(vk: int) -> bool:
+    return (api.GetAsyncKeyState(vk) & 0x8000) != 0
+
+
 def _Decide(vk: int, extended: bool, up: bool, level: int | None) -> bool:
     """Runs on the hook thread: must stay fast. Returns whether to hide the event."""
     with _lock:
+        if not up:
+            _matcher.ForgetReleased(_SystemKeyDown)
         decision: Decision = _matcher.event(vk, extended, up, level)
         # decision.fire holds the hotkey names as registered (A_ThisHotkey); the tables are keyed by _key(name)
         callbacks = [(_callbacks[_Key(name)], name, _Key(name) in _matcher.panic) for name in decision.fire]

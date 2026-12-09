@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from yorha import KeyCodes
@@ -111,6 +112,19 @@ class HotkeyMatcher:
     def ClearPending(self) -> None:
         self._prefixes.clear()
         self._pendingRelease.clear()
+
+    # A key released where the hook cannot see it (Win+L, Ctrl+Alt+Del: the up lands on the lock screen) would
+    # stay held and block every hotkey without that modifier. Keys this matcher hid never reach the system's key
+    # state, and mouse buttons read there ignore swapped buttons, so both are trusted as tracked.
+    def ForgetReleased(self, isDown: Callable[[int], bool]) -> None:
+        hidden = self._suppressedDown | {vk for vk, state in self._prefixes.items() if not state.passthrough}
+        mouseVks = set(KeyCodes.MOUSE_VKS.values())
+        released = {vk for vk in self.held if (vk not in hidden) and (vk not in mouseVks) and (not isDown(vk))}
+        self.held -= released
+        self.physicalHeld -= released
+        for vk in released:
+            self._prefixes.pop(vk, None)
+            self._pendingRelease.pop(vk, None)
 
     def _Active(self) -> list[HotkeySpec]:
         return [spec for name, spec in self.hotkeys.items()

@@ -6,6 +6,7 @@ from yorha.KeyCodes import KeyCode
 LCTRL = 0xA2
 LSHIFT = 0xA0
 LALT = 0xA4
+LWIN = 0x5B
 TAB = 0x09
 ONE = 0x31
 F5 = 0x74
@@ -146,6 +147,24 @@ def test_DisabledHotkeyDoesNotFire():
     matcher.enabled.discard("f5")
     down, _ = _Press(matcher, F5)
     assert (down.fire, down.suppress) == ([], False)
+
+
+def test_ModifierReleasedOutOfSightStopsBlockingHotkeys():
+    # Win+L: the Win up lands on the lock screen, where the hook sees nothing
+    matcher = _Matcher("F5")
+    matcher.event(LWIN, True, up=False)
+    assert _Press(matcher, F5)[0].fire == []
+    matcher.ForgetReleased(lambda vk: False)
+    assert _Press(matcher, F5)[0].fire == ["F5"]
+    assert not matcher.PhysicalDown(KeyCode(LWIN))
+
+
+def test_KeyStillDownOrHiddenIsKept():
+    matcher = _Matcher("^F5", "F7 & 1")
+    matcher.event(LCTRL, False, up=False)
+    matcher.event(F7, False, up=False)
+    matcher.ForgetReleased(lambda vk: vk == LCTRL)
+    assert (LCTRL in matcher.held) and (F7 in matcher.held)
 
 
 def test_PhysicalStateTracksSidedModifiers():
