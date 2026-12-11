@@ -207,7 +207,10 @@ def _OnKeyEvent(info: api.KBDLLHOOKSTRUCT, up: bool) -> bool:
     level = InputLevel.LevelOf(info.dwExtraInfo) if injected else None
     if level is None:
         HotkeyContext.RecordKey(KeyCodes.KeyName(KeyCode(info.vkCode, 0, extended)), up)
-    if not injected:
+    if injected:
+        with _lock:
+            _matcher.NoteGenerated(info.vkCode)
+    else:
         HotkeyContext.RecordPhysical("keyboard")
     if _HotkeysSee(injected, level) and _Decide(info.vkCode, extended, up, level):
         return True

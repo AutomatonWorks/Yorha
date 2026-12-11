@@ -167,6 +167,18 @@ def test_KeyStillDownOrHiddenIsKept():
     assert (LCTRL in matcher.held) and (F7 in matcher.held)
 
 
+def test_HeldKeyAMacroTapsStaysHeldUntilItsNextPhysicalEvent():
+    # a loop tapping the held key leaves the system state up between taps; pressing W then must not drop it
+    matcher = _Matcher("~$*a")
+    matcher.event(A, False, up=False)
+    matcher.NoteGenerated(A)
+    matcher.ForgetReleased(lambda vk: False)
+    assert matcher.PhysicalDown(KeyCode(A))
+    matcher.event(A, False, up=False)
+    matcher.ForgetReleased(lambda vk: False)
+    assert not matcher.PhysicalDown(KeyCode(A))
+
+
 def test_PhysicalStateTracksSidedModifiers():
     matcher = _Matcher()
     matcher.event(LSHIFT, False, up=False)
