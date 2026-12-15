@@ -1,5 +1,4 @@
-"""ControlSend, ControlSendText and ControlClick: keys and clicks posted as window messages, so the target
-does not need to be in front. Games that read raw input ignore them; launchers and ordinary windows do not."""
+"""Window messages: the target need not be in front, but games that read raw input ignore them."""
 
 from __future__ import annotations
 
@@ -93,8 +92,7 @@ def _ByClassNN(children: list[int], classNN: str) -> int:
 
 
 def FindControl(control: str | int, winTitle: str | int = "") -> int:
-    """The control's HWND: an HWND, a ClassNN ("Edit1"), or text the control's text contains. An omitted
-    control is the window itself."""
+    """An HWND, a ClassNN ("Edit1") or part of the control's text; omitted is the window itself."""
     window = RequireWindow(winTitle)
     if isinstance(control, int):
         if not api.IsWindow(control):
@@ -113,13 +111,12 @@ def FindControl(control: str | int, winTitle: str | int = "") -> int:
 
 
 def ControlSend(keys: str, control: str | int = "", winTitle: str | int = "") -> None:
-    """ControlSend(Keys, Control, WinTitle): posts WM_KEYDOWN/WM_KEYUP (WM_SYS* while Alt is down), and
-    WM_CHAR for a character the layout has no key for. Mouse keys and {Click} are not supported."""
+    """WM_SYS* while Alt is down, WM_CHAR for a character the layout has no key for."""
     _PostKeys(FindControl(control, winTitle), ParseSend(keys))
 
 
 def ControlSendText(text: str, control: str | int = "", winTitle: str | int = "") -> None:
-    """ControlSend in Text mode: every character a WM_CHAR, but `r `n `t `b as keys."""
+    """Every character a WM_CHAR, but `r `n `t `b go as keys."""
     _PostKeys(FindControl(control, winTitle), ParseSend("{Text}" + text))
 
 
@@ -178,7 +175,6 @@ def _ClientSize(hwnd: int) -> tuple[int, int]:
 
 
 def _TargetAndPoint(controlOrPos: str | int, winTitle: str | int, options: dict) -> tuple[int, int, int]:
-    """(hwnd, x, y): the control and the point in its client area the click lands on."""
     position = _POSITION.match(controlOrPos) if isinstance(controlOrPos, str) else None
     if (position is not None) and (options["pos"] or not _ControlExists(controlOrPos, winTitle)):
         window = RequireWindow(winTitle)
@@ -206,9 +202,7 @@ def _ControlExists(control: str, winTitle: str | int) -> bool:
 
 def ControlClick(controlOrPos: str | int = "", winTitle: str | int = "", winText: str = "", whichButton: str = "left",
                  clickCount: int = 1, options: str = "") -> None:
-    """ControlClick(Control-or-Pos, WinTitle, WinText, WhichButton, ClickCount, Options): posts the button
-    messages to the control. "X# Y#" coordinates count from the window's client area and click the control
-    under them; options NA, D, U, Pos, X#, Y# (X#/Y# from the control's corner, its centre by default)."""
+    """Coordinates "X# Y#" count from the client area; X#/Y# options from the control's corner, its centre by default."""
     if winText:
         raise ValueError("ControlClick does not support WinText")
     parsed = _ClickOptions(options)

@@ -1,5 +1,4 @@
-"""SendLevel's mark on generated input: the dwExtraInfo AHK puts on its own events, so AHK scripts and this
-package's hook tell generated input apart from real input the same way."""
+"""The dwExtraInfo mark AHK puts on its own events, so both tell generated input apart the same way."""
 
 from __future__ import annotations
 
@@ -17,7 +16,7 @@ def ExtraInfo(level: int) -> int:
 
 
 def LevelOf(extraInfo: int) -> int | None:
-    """The send level of an injected event an AHK-style sender marked, or None for one nobody marked."""
+    """None for an event no AHK-style sender marked."""
     if not (KEY_IGNORE_MIN <= extraInfo <= KEY_IGNORE_MAX):
         return None
     return max(0, KEY_IGNORE_ALL_EXCEPT_MODIFIER - extraInfo)

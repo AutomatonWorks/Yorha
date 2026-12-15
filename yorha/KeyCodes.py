@@ -1,5 +1,3 @@
-"""AHK key names to virtual keys and scan codes, shared by Send, GetKeyState and the hotkey hook."""
-
 from __future__ import annotations
 
 import re
@@ -40,9 +38,7 @@ MOUSE_KEY_NAMES = {
 MOUSE_VKS = {name.lower(): vk for name, vk in MOUSE_KEY_NAMES.items()}
 WHEEL_VKS = frozenset((0x9C, 0x9D, 0x9E, 0x9F))
 
-# AHK key name -> (vk, extended); extended None = either. The first name of each key is the one GetKeyName
-# returns. automaton_gui.framework.Hotkeys has the GUI's own copy on purpose: Yorha depends on no GUI, and
-# the GUI depends on no Yorha.
+# extended None = either; the first name of a key is GetKeyName's. The GUI keeps its own copy on purpose
 _KEY_NAMES: tuple[tuple[str, int, bool | None], ...] = (
     ("Space", 0x20, None), ("Tab", 0x09, None), ("Enter", 0x0D, False), ("Escape", 0x1B, None),
     ("Backspace", 0x08, None), ("CapsLock", 0x14, None), ("ScrollLock", 0x91, None), ("Pause", 0x13, None),
@@ -106,7 +102,6 @@ class KeyCode:
 
 
 def GetKeyCode(name: str) -> KeyCode | None:
-    """The key an AHK key name stands for, or None when the name is unknown."""
     lowered = name.lower()
     if lowered in MOUSE_VKS:
         return KeyCode(MOUSE_VKS[lowered])
@@ -131,14 +126,13 @@ def _RawKeyCode(name: str) -> KeyCode | None:
 
 
 def ScanCode(key: KeyCode) -> int:
-    """The 8-bit scan code SendInput needs for `key`."""
     if key.sc:
         return key.sc & 0xFF
     return api.MapVirtualKeyW(key.vk, MAPVK_VK_TO_VSC) & 0xFF
 
 
 def CharKey(char: str) -> tuple[KeyCode, str] | None:
-    """The key and modifier symbols that type `char` on the current layout, None when it has none."""
+    """None when the layout has no key for `char`."""
     if char == "\n":
         return KeyCode(0x0D, 0, False), ""
     if char == "\t":
@@ -164,12 +158,11 @@ def _LayoutCharKey(char: str) -> tuple[KeyCode, str] | None:
 
 
 def MatchingVks(key: KeyCode) -> frozenset[int]:
-    """Every vk the LL hook may report for `key` (a generic modifier matches both sides)."""
+    """A generic modifier matches both sides."""
     return frozenset((key.vk, *SIDED_MODIFIERS.get(key.vk, ())))
 
 
 def Matches(key: KeyCode, vk: int, extended: bool) -> bool:
-    """Whether a hook event (vk, extended flag) is `key`."""
     if vk not in MatchingVks(key):
         return False
     return (key.extended is None) or (key.extended == extended)
@@ -179,7 +172,7 @@ def Matches(key: KeyCode, vk: int, extended: bool) -> bool:
 
 
 def KeyName(key: KeyCode) -> str:
-    """The AHK name of `key`: its canonical spelling, the character it types on the layout, or vkXX."""
+    """Canonical spelling, else the character it types on the layout, else vkXX."""
     if key.isMouse:
         return _MOUSE_NAMES_BY_VK[key.vk]
     extended = key.isExtended if ((key.vk, key.isExtended) in _CANONICAL_NAMES) else None
@@ -193,7 +186,7 @@ def KeyName(key: KeyCode) -> str:
 
 
 def KeyScanCode(key: KeyCode) -> int:
-    """The AHK scan code of `key`: 0x100 added for an extended key."""
+    """0x100 added for an extended key."""
     if key.sc:
         return key.sc
     if key.vk in _SPECIAL_SCAN_CODES:
@@ -204,19 +197,16 @@ def KeyScanCode(key: KeyCode) -> int:
 
 
 def GetKeyName(name: str) -> str:
-    """GetKeyName(key): "" for an unknown key name."""
     key = GetKeyCode(name)
     return "" if (key is None) else KeyName(key)
 
 
 def GetKeyVK(name: str) -> int:
-    """GetKeyVK(key): 0 for an unknown key name."""
     key = GetKeyCode(name)
     return 0 if (key is None) else key.vk
 
 
 def GetKeySC(name: str) -> int:
-    """GetKeySC(key): 0 for an unknown key name or a mouse button, 0x100 added for an extended key."""
     key = GetKeyCode(name)
     if (key is None) or key.isMouse:
         return 0

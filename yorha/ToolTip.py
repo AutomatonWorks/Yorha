@@ -1,5 +1,4 @@
-"""ToolTip(text): AHK's ToolTip, a small always-on-top label near the mouse cursor; ToolTip() hides it.
-Callable from any thread: the label lives on the Qt thread and the call is posted there."""
+"""Callable from any thread: the label lives on the Qt thread."""
 
 from __future__ import annotations
 

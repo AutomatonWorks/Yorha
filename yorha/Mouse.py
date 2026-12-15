@@ -1,6 +1,3 @@
-"""MouseMove, MouseClick, Click, MouseClickDrag and MouseGetPos, in CoordMode Mouse coordinates, gliding at
-SetDefaultMouseSpeed along an optional SetMouseCurvedMotion arc."""
-
 from __future__ import annotations
 
 import ctypes
@@ -75,7 +72,6 @@ def _ScreenCursor() -> tuple[int, int]:
 
 
 def MouseGetPos() -> tuple[int, int]:
-    """The cursor position in CoordMode Mouse coordinates."""
     cursorX, cursorY = _ScreenCursor()
     originX, originY = _Origin()
     return (cursorX - originX), (cursorY - originY)
@@ -106,7 +102,6 @@ def _IsRelative(relative: str) -> bool:
 
 
 def MouseMove(x: float, y: float, speed: int | None = None, relative: str = "") -> None:
-    """MouseMove(X, Y, Speed, Relative): "R" moves by X and Y from the cursor."""
     if speed is None:
         speed = _Pick("speed")
     start = _ScreenCursor()
@@ -133,7 +128,7 @@ def _Glide(start: tuple[int, int], target: tuple[int, int], durationMs: float) -
 
 
 def MouseEventMove(dx: int, dy: int) -> None:
-    """DllCall("mouse_event", "UInt", 0x01, "Int", dx, "Int", dy): a raw relative move for camera turns."""
+    """Raw relative move for camera turns."""
     api.mouseEvent(MOUSEEVENTF_MOVE, dx, dy, 0, 0)
 
 
@@ -170,8 +165,7 @@ def _Press(vk: int, count: int, kind: str, mode: str | None = None) -> None:
 
 def MouseClick(button: str = "left", x: float | None = None, y: float | None = None, count: int = 1,
                speed: int | None = None, downOrUp: str = "", relative: str = "") -> None:
-    """MouseClick(WhichButton, X, Y, ClickCount, Speed, DownOrUp, Relative); a wheel button turns `count`
-    notches. With only one of X and Y, the cursor keeps its place on the other axis."""
+    """With only one of X and Y, the cursor keeps its place on the other axis."""
     vk = _ButtonVk(button)
     kind = _Kind(downOrUp)
     if (x is not None) or (y is not None):
@@ -189,8 +183,6 @@ def _MoveFilling(x: float | None, y: float | None, speed: int | None, relative: 
 
 def MouseClickDrag(button: str, x1: float | None, y1: float | None, x2: float, y2: float,
                    speed: int | None = None, relative: str = "") -> None:
-    """MouseClickDrag: X1/Y1 omitted start where the cursor is; with "R", X1/Y1 count from the cursor and
-    X2/Y2 from X1/Y1."""
     vk = _ButtonVk(button)
     if (x1 is not None) or (y1 is not None):
         _MoveFilling(x1, y1, speed, relative)
@@ -210,8 +202,7 @@ class ClickOptions:
 
 
 def ParseClick(*options: object) -> ClickOptions:
-    """Click's options in any order: X Y [count], a button, Down/D, Up/U, Rel/Relative. A lone number is the
-    count. Several parameters are joined as if written in one string."""
+    """Several parameters are joined as if written in one string."""
     text = " ".join(str(option) for option in options if option not in ("", None))
     numbers: list[float] = []
     fields: dict[str, object] = {}
@@ -244,13 +235,11 @@ def _Number(word: str) -> float:
 
 
 def Click(*options: object) -> None:
-    """Click("100 200 Right 2"), Click(100, 200), Click("WheelUp 3"), Click("D"), Click("50 0 Rel 0")...;
-    count 0 only moves."""
     ClickIn(None, *options)
 
 
 def ClickIn(mode: str | None, *options: object) -> None:
-    """Click in SendMode `mode` (None: the current one): a {Click} inside SendEvent or SendInput follows that Send."""
+    """A {Click} inside a SendEvent or SendInput follows that Send's mode."""
     parsed = ParseClick(*options)
     if parsed.x is not None:
         MouseMove(parsed.x, parsed.y, None, "R" if parsed.relative else "")

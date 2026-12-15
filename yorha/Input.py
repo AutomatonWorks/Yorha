@@ -1,6 +1,3 @@
-"""Send in its modes (SendMode Input or Event), SendText, SendLevel, SetKeyDelay and the bookkeeping of keys
-this process holds down."""
-
 from __future__ import annotations
 
 import ctypes
@@ -40,14 +37,12 @@ INPUT = "Input"
 SEND_MODES = {"event": EVENT, "input": INPUT, "inputthenplay": "InputThenPlay", "play": "Play"}
 
 _settings = {"mode": INPUT, "level": 0}
-# "wheel" follows every notch so its scroll animation ends first: ZZZ merged notches 10 ms apart
-# and cut a notch short at 150 ms
+# wheel: ZZZ merges notches 10 ms apart and cuts one short at 150 ms
 _delays = {"key": 10, "press": -1, "mouse": 10, "wheel": 250}
 
 
 def SendMode(mode: str) -> None:
-    """SendMode: Input (the default), Event, InputThenPlay or Play. SendPlay does not work on Windows 11, so
-    Play and InputThenPlay send like Input."""
+    """SendPlay does not work on Windows 11: Play and InputThenPlay send like Input."""
     if mode.lower() not in SEND_MODES:
         raise ValueError(f"Invalid SendMode: {mode}")
     _settings["mode"] = SEND_MODES[mode.lower()]
@@ -58,15 +53,13 @@ def _Buffered(mode: str) -> bool:
 
 
 def SendLevel(level: int) -> None:
-    """SendLevel(0-100): input sent at a level above 0 can fire this process's hotkeys of a lower input level."""
     if not (0 <= level <= InputLevel.MAX_SEND_LEVEL):
         raise ValueError(f"Invalid SendLevel: {level}")
     _settings["level"] = level
 
 
 def SetKeyDelay(delay: int | None = None, pressDuration: int | None = None, play: str = "") -> None:
-    """SetKeyDelay for SendEvent; an omitted value keeps the current one. The "Play" delays are accepted and
-    dropped: SendPlay sends like SendInput, which has no delays."""
+    """Play delays are accepted and dropped: SendPlay sends like SendInput."""
     if play.lower() == "play":
         return
     if delay is not None:
@@ -87,8 +80,8 @@ def Delay(kind: str) -> None:
 
 
 class Emitter:
-    """Where one Send's events go: straight out with the Event delays, or gathered into a single SendInput."""
 
+    """One by one with the Event delays, or batched into a single SendInput."""
     def __init__(self, mode: str) -> None:
         self.buffered = _Buffered(mode)
         self.events: list[api.INPUT] = []
@@ -129,7 +122,7 @@ def SendEvent(keys: str) -> None:
 
 
 def SendPlay(keys: str) -> None:
-    """SendPlay does not work on Windows 11: SendInput stands in for it."""
+    """SendPlay does not work on Windows 11."""
     _SendIn(INPUT, keys)
 
 
@@ -152,8 +145,7 @@ def _SendIn(mode: str, keys: str) -> None:
 
 
 def _AlreadyDown(action: KeyAction, alreadyDown: set[str], skipped: set[int]) -> bool:
-    """A wrapped modifier that is down already (a {Shift down} earlier, or held under {Blind}) is neither pressed
-    nor released, like AHK: Send "{Shift down}" then Send "A" leaves Shift down."""
+    """Like AHK: Send "{Shift down}" then Send "A" leaves Shift down."""
     if not action.wrapped:
         return False
     if action.kind == UP:
@@ -188,13 +180,11 @@ def _Perform(emitter: Emitter, action: KeyAction) -> None:
 
 # ---- modifiers a non-blind Send lifts ----
 
-# Keys and buttons this process sent down and not up yet. A stop can land on the wait between the two
-# (or a macro held one on purpose), and Windows never lets go of an injected key by itself.
+# sent down, not up yet: Windows never releases an injected key by itself
 _heldLock = threading.Lock()
 _heldKeys: dict[int, KeyAction] = {}
 _heldButtons: set[int] = set()
-# Sided modifier vks a {Key down} put down (a later Send leaves them alone) and a {Key DownR} put down
-# (a later Send lifts them and puts them back).
+# {Key down} modifiers a later Send leaves alone; {Key DownR} ones it lifts and puts back
 _persistentModifiers: set[int] = set()
 _rememberedModifiers: set[int] = set()
 
@@ -208,9 +198,7 @@ def _LogicalModifiersDown() -> list[int]:
 
 
 def _LiftModifiers(emitter: Emitter, blind: str | None) -> tuple[list[int], set[str]]:
-    """Releases the modifiers held down when Send starts (AHK: Send "a" with Ctrl held sends {Ctrl up}a{Ctrl down}),
-    except those a {Key down} put down. {Blind} only lifts the ones it names, without the menu mask. Returns the
-    lifted vks and the modifier symbols that stay down."""
+    """Like AHK: Send "a" with Ctrl held sends {Ctrl up}a{Ctrl down}; {Blind} lifts only what it names."""
     with _heldLock:
         kept = set(_persistentModifiers)
     down = _LogicalModifiersDown()
@@ -257,7 +245,7 @@ def _KeyInput(key: KeyCode, char: str, up: bool, level: int | None = None) -> ap
 
 
 def _EmitRaw(emitter: Emitter, key: KeyCode, up: bool) -> None:
-    """A modifier lift, restore or menu mask: level 0 at any SendLevel, so no hotkey ever reacts to it."""
+    """Level 0 at any SendLevel, so no hotkey reacts to a lift, restore or menu mask."""
     emitter.Emit(_KeyInput(key, "", up, level=0))
 
 
@@ -271,7 +259,7 @@ def _EmitKey(emitter: Emitter, action: KeyAction, up: bool) -> None:
 
 
 def Utf16Units(char: str) -> list[str]:
-    """A character outside the BMP goes as its two surrogate packets."""
+    """Outside the BMP: two surrogate packets."""
     if not char:
         return []
     raw = char.encode("utf-16-le")
@@ -295,7 +283,6 @@ def _Track(action: KeyAction, up: bool) -> None:
 
 
 def ReleaseHeldInputs() -> int:
-    """Sends the up of every key and mouse button still held down by this process; returns how many."""
     with _heldLock:
         keys = list(_heldKeys.values())
         buttons = list(_heldButtons)
@@ -311,8 +298,7 @@ def ReleaseHeldInputs() -> int:
 
 
 def TapKey(key: KeyCode) -> None:
-    """Down and up with no delay: the hook's replay of a prefix key's native press and its menu mask. Always
-    level 0, so the hook never takes its own replay for a new press."""
+    """Always level 0, so the hook never takes its own replay for a new press."""
     if key.isMouse:
         Inject(_ButtonInput(key.vk, up=False, level=0), _ButtonInput(key.vk, up=True, level=0))
         return

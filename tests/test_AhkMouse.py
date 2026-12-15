@@ -109,7 +109,6 @@ def test_ALoneNumberIsTheCountAndRelIsRelative():
 
 @pytest.fixture
 def actions(monkeypatch):
-    """(what, ...) of every press, wheel and move the mouse functions make."""
     log = []
     monkeypatch.setattr(ahk_mouse, "MouseMove", lambda x, y, speed=None, relative="": log.append(("move", x, y, relative)))
     monkeypatch.setattr(ahk_mouse, "MouseGetPos", lambda: (7, 8))

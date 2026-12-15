@@ -1,6 +1,3 @@
-"""InputHook: collects what the user types on the hotkey hook's thread until an end key, a length limit,
-a match, a timeout or Stop ends it."""
-
 from __future__ import annotations
 
 import ctypes
@@ -34,16 +31,13 @@ _OPTION = re.compile(r"([BCMVE*])|([ILT])(\d*\.?\d*)", re.IGNORECASE)
 _END_KEY_BRACE = re.compile(r"\{([^}]+|\})\}")
 _activeLock = threading.Lock()
 _active: list[InputHook] = []
-# Only the hook thread touches these. Hidden downs outlive the InputHook that hid them, so the up of an end key
-# (or of any key still held when an input ends) is hidden too. Modifiers come from every event fed, this
-# process's own sends included, which the hotkey matcher never sees.
+# hook thread only; hidden downs outlive their InputHook so the matching up is hidden too
 _hiddenDowns: set[int] = set()
 _heldModifiers: set[int] = set()
 
 
 def Feed(vk: int, sc: int, extended: bool, up: bool, level: int | None, held: frozenset[int]) -> bool:
-    """Runs on the hook thread for each key event; returns whether an InputHook hides it. `level` is the
-    SendLevel of AHK-generated input, None for any other."""
+    """Runs on the hook thread."""
     if vk in NEVER_BLOCKED_VKS:
         if up:
             _heldModifiers.discard(vk)
@@ -72,7 +66,7 @@ def _Dispatch(callback: Callable[[], object]) -> None:
 
 
 def _CharOf(vk: int, sc: int, held: frozenset[int]) -> str:
-    """The text the key types with the modifiers held, on the layout of the window in front."""
+    """On the layout of the window in front."""
     state = (ctypes.c_ubyte * 256)()
     for down in held:
         state[down] = 0x80
@@ -110,7 +104,7 @@ def _ParseEndKeys(endKeys: str, byChar: bool) -> tuple[list[KeyCode], set[str]]:
 
 
 def _ParseMatchList(matchList: str) -> list[str]:
-    """Comma-separated phrases; ",," is a literal comma."""
+    """A ",," is a literal comma."""
     if matchList == "":
         return []
     marker = "\0"
@@ -118,10 +112,6 @@ def _ParseMatchList(matchList: str) -> list[str]:
 
 
 class InputHook:
-    """InputHook(Options, EndKeys, MatchList). Options: B (Backspace does not undo), C (case-sensitive match),
-    I[level] (MinSendLevel, 1 when bare), L<n> (length limit, L0 collects no text), M (Ctrl+A..Z as Chr(1-26)),
-    T<seconds>, V (keys stay visible), * (a match anywhere in the input), E (single-character end keys
-    match by character)."""
 
     def __init__(self, options: str = "", endKeys: str = "", matchList: str = "") -> None:
         self.BackspaceIsUndo = True
@@ -181,7 +171,6 @@ class InputHook:
     # ---- methods ----
 
     def Start(self) -> None:
-        """Starts collecting; does nothing while already in progress. Starts the hotkey hook if needed."""
         with self._lock:
             if self.InProgress:
                 return
@@ -202,8 +191,6 @@ class InputHook:
         self._End(STOPPED)
 
     def Wait(self, maxTime: float | None = None) -> str:
-        """Waits up to `maxTime` seconds (forever when None) for the input to end; returns EndReason, "" when
-        it is still in progress."""
         WaitEvent(self._ended, None if (maxTime is None) else (maxTime * 1000))
         return self.EndReason
 
@@ -227,7 +214,7 @@ class InputHook:
             _Dispatch(lambda: onEnd(self))
 
     def HandleKey(self, vk: int, sc: int, extended: bool, held: frozenset[int]) -> bool:
-        """A key down on the hook thread; returns whether to hide it."""
+        """Runs on the hook thread."""
         if vk in NEVER_BLOCKED_VKS:
             return False
         char = self._Text(vk, sc, held)

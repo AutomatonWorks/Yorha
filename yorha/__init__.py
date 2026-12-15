@@ -1,5 +1,3 @@
-"""AHK built-ins in Python: Sleep, Send, Click, Win*, Process*, Hotkey, SetTimer, ToolTip and co."""
-
 from yorha.Control import ControlClick, ControlSend, ControlSendText, SetControlDelay
 from yorha.Coordinates import CoordMode, CoordModeMouse, CoordModePixel
 from yorha.Errors import TargetError

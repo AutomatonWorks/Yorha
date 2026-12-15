@@ -1,11 +1,4 @@
-"""SetTimer.
-
-Timers set from the macro thread (combat loops, rotation watchers) belong to the macro: they run
-on their own "macro-timers" thread, which a stop interrupts at its next wait (MacroStopped deletes
-every macro timer) and a pause holds, like the macro itself. Every other timer runs on the
-"ahk-timers" thread, one callback at a time, so a long rotation never holds up the background
-checks.
-"""
+"""Macro-thread timers run on "macro-timers" and stop/pause with the macro; the rest share "ahk-timers"."""
 
 from __future__ import annotations
 
@@ -65,7 +58,7 @@ class _Scheduler:
             return fn in self.timers
 
     def _NextDue(self, now: int) -> tuple[_Timer | None, int | None]:
-        """The timer to run now (higher priority first, then the oldest), else how long to wait."""
+        """Higher priority first, then the oldest."""
         due = [timer for timer in self.timers.values() if timer.due <= now]
         if due:
             return min(due, key=lambda timer: (-timer.priority, timer.due, timer.sequence)), None
@@ -107,8 +100,6 @@ _ownLock = threading.Lock()
 
 
 def SetTimer(fn: Callable[[], object], periodMs: int = DEFAULT_PERIOD_MS, priority: int = 0) -> None:
-    """SetTimer(fn, period, priority): > 0 repeats, < 0 runs once after abs(period), 0 deletes.
-    Calling it again with the same fn updates that timer and restarts its countdown."""
     if periodMs == 0:
         _macro.Delete(fn)
         _background.Delete(fn)
@@ -127,8 +118,7 @@ def SetTimer(fn: Callable[[], object], periodMs: int = DEFAULT_PERIOD_MS, priori
 
 
 def SetTimerOnOwnThread(fn: Callable[[], object], periodMs: int, threadName: str) -> None:
-    """A repeating background timer with a thread to itself: a slow tick (a screen read, an OCR) never holds
-    up the "ahk-timers" callbacks, and theirs never delay it. SetTimer(fn, 0) deletes it."""
+    """A slow tick (screen read, OCR) never holds up "ahk-timers", and theirs never delay it."""
     with _ownLock:
         scheduler = _own.get(fn)
         if scheduler is None:
@@ -138,5 +128,5 @@ def SetTimerOnOwnThread(fn: Callable[[], object], periodMs: int, threadName: str
 
 
 def ClearMacroTimers() -> None:
-    """Drops the timers a previous macro left behind; MacroStack calls it when a macro starts."""
+    """MacroStack calls it when a macro starts."""
     _macro.Clear()

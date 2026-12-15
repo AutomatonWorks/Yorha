@@ -106,8 +106,8 @@ def test_KeyNameAliases():
 
 
 class _Sent:
-    """Every SendInput call, as lists of (vk or char, up, extraInfo)."""
 
+    """(vk or char, up, extraInfo) per event."""
     def __init__(self) -> None:
         self.calls: list[list[tuple[object, bool, int]]] = []
 

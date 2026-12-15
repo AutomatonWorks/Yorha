@@ -1,7 +1,4 @@
-"""ctypes declarations of the user32/kernel32 calls the yorha package makes.
-
-Explicit argtypes and restypes keep 64-bit handles and pointer-sized values intact.
-"""
+"""Explicit argtypes and restypes keep 64-bit handles intact."""
 
 from __future__ import annotations
 
@@ -13,8 +10,8 @@ IS_WINDOWS = sys.platform == "win32"
 
 
 class _MissingFunction:
-    """Stands in for a Win32 call off Windows, so importing the package works (CI collects on Linux)."""
 
+    """Lets the package import off Windows (CI collects on Linux)."""
     def __init__(self, name: str) -> None:
         self.name = name
         self.restype = None

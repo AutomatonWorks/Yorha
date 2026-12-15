@@ -1,5 +1,3 @@
-"""The path of a MouseMove: how long it takes, its eased progress and its optional arc."""
-
 from __future__ import annotations
 
 import math
@@ -17,8 +15,7 @@ Point = tuple[float, float]
 
 
 def DurationMs(start: Point, target: Point, speed: int, diagonal: float) -> float:
-    """0 for an instant jump. Measured against the window diagonal so every resolution takes the same time,
-    and by its square root so a short hop still glides visibly."""
+    """Square root of distance over window diagonal: same time at any resolution, short hops still glide."""
     if (speed <= 0) or (diagonal <= 0):
         return 0.0
     share = min(1.0, math.dist(start, target) / diagonal)
@@ -26,7 +23,7 @@ def DurationMs(start: Point, target: Point, speed: int, diagonal: float) -> floa
 
 
 def ControlPoint(start: Point, target: Point, curve: int, rng: random.Random | None = None) -> Point:
-    """The quadratic Bezier control point: on the straight line for curve 0, pushed to a random side otherwise."""
+    """Curve 0 stays on the straight line."""
     rng = rng or random
     along = rng.uniform(*BOW_POSITION_RANGE)
     base = (start[0] + ((target[0] - start[0]) * along), start[1] + ((target[1] - start[1]) * along))
@@ -42,7 +39,6 @@ def ControlPoint(start: Point, target: Point, curve: int, rng: random.Random | N
 
 
 def PointAt(start: Point, control: Point, target: Point, progress: float) -> tuple[int, int]:
-    """Where the cursor is at `progress` (0-1 of the duration): eased in and out along the Bezier."""
     t = (1 - math.cos(math.pi * min(1.0, max(0.0, progress)))) / 2
     inverse = 1 - t
     x = (inverse * inverse * start[0]) + (2 * inverse * t * control[0]) + (t * t * target[0])

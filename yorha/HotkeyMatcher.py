@@ -1,5 +1,3 @@
-"""AHK hotkey names and the pure decision the keyboard/mouse hook makes for each event."""
-
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -43,7 +41,6 @@ def _Resolve(name: str, hotkey: str) -> KeyCode:
 
 
 def ParseHotkey(name: str) -> HotkeySpec:
-    """The parts of an AHK hotkey name: "~*^F5", "!F8", "~Tab & 1", "XButton1", "F7 up"."""
     text = name.strip()
     # "Up" is also the arrow key: "~Alt & Up" and a bare "Up" are not release hotkeys.
     released = text[:-len(RELEASE_SUFFIX)].rstrip()
@@ -88,9 +85,8 @@ class _PrefixState:
 
 
 class HotkeyMatcher:
-    """Decides, for each physical event, which hotkeys fire and whether the event is hidden from the system.
-    Not thread-safe: the owner serialises calls."""
 
+    """Not thread-safe: the owner serialises calls."""
     def __init__(self) -> None:
         self.hotkeys: dict[str, HotkeySpec] = {}
         self.enabled: set[str] = set()
@@ -110,16 +106,11 @@ class HotkeyMatcher:
         self._prefixes: dict[int, _PrefixState] = {}
         self._pendingRelease: dict[int, list[HotkeySpec]] = {}
 
-    # Forgets prefix and release state that points at hotkeys about to be dropped.
     def ClearPending(self) -> None:
         self._prefixes.clear()
         self._pendingRelease.clear()
 
-    # A key released where the hook cannot see it (Win+L, Ctrl+Alt+Del: the up lands on the lock screen) would
-    # stay held and block every hotkey without that modifier. Keys this matcher hid never reach the system's key
-    # state, and mouse buttons read there ignore swapped buttons, so both are trusted as tracked. So are keys
-    # generated input touched since their last physical event: a macro tapping a key the user holds leaves the
-    # system state up between taps.
+    # an up the hook never saw (Win+L lock screen) would block hotkeys; the system state lies for the skipped keys
     def ForgetReleased(self, isDown: Callable[[int], bool]) -> None:
         hidden = self._suppressedDown | {vk for vk, state in self._prefixes.items() if not state.passthrough}
         hidden |= self._generatedSince
@@ -144,7 +135,7 @@ class HotkeyMatcher:
         self._generatedSince.add(vk)
 
     def event(self, vk: int, extended: bool, up: bool, level: int | None = None) -> Decision:
-        """`level` is the SendLevel of generated input, None for physical input."""
+        """Level: SendLevel of generated input, None for physical input."""
         self._eventLevel = level
         if level is None:
             self._generatedSince.discard(vk)

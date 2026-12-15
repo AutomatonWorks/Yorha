@@ -13,7 +13,7 @@ NO_KEYS = frozenset()
 
 @pytest.fixture
 def typing(monkeypatch):
-    """Keys type the lowercase letter of their vk (Shift for uppercase); the hook and dispatcher are stubbed."""
+    """Keys type the lowercase letter of their vk (Shift for uppercase)."""
     dispatched = []
 
     def CharOf(vk, sc, held):

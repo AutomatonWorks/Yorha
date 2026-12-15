@@ -20,8 +20,7 @@ def _Counter():
 
 
 def _SentinelAfter(delayMs):
-    """A one-shot on the shared timer thread; it runs after every timer due before it, so once it has fired
-    anything that would have ticked in the meantime already has."""
+    """Runs after every timer due before it."""
     fired = threading.Event()
 
     def Sentinel():

@@ -1,6 +1,3 @@
-"""A_ThisHotkey, A_PriorHotkey, A_PriorKey, A_TimeSinceThisHotkey, A_TimeSincePriorHotkey and the A_TimeIdle
-family, fed by the hotkey hook and its dispatcher."""
-
 from __future__ import annotations
 
 import ctypes
@@ -47,8 +44,7 @@ def _Since(tick: int) -> int:
 
 
 def HotkeyStarted(name: str, pressedTick: int) -> None:
-    """The dispatcher is about to run hotkey `name`, pressed at `pressedTick`: it becomes A_ThisHotkey on every
-    thread, and stays so on this one for the callback even if another hotkey fires meanwhile."""
+    """Stays A_ThisHotkey on this thread for the callback even if another hotkey fires meanwhile."""
     fired = _Fired(name, pressedTick)
     with _lock:
         _global["prior"] = _global["this"]
@@ -85,7 +81,6 @@ def _Context() -> tuple[_Fired | None, _Fired | None]:
 
 
 def ThisHotkey() -> str:
-    """A_ThisHotkey: the hotkey's name as registered; "" before any hotkey fired."""
     fired = _Context()[0]
     return "" if (fired is None) else fired.name
 
@@ -96,7 +91,6 @@ def PriorHotkey() -> str:
 
 
 def TimeSinceThisHotkey() -> int:
-    """Milliseconds since A_ThisHotkey was pressed; -1 when there is none."""
     fired = _Context()[0]
     return NO_HOTKEY_TIME if (fired is None) else _Since(fired.tick)
 
@@ -107,8 +101,7 @@ def TimeSincePriorHotkey() -> int:
 
 
 def PriorKey() -> str:
-    """A_PriorKey: the last key pressed before the most recent key press or release ("" when none). Needs the
-    hotkey hook; AHK-generated input does not count."""
+    """Needs the hotkey hook; AHK-generated input does not count."""
     with _lock:
         events = list(_history)
     for name, up in reversed(events[:-1]):
@@ -118,7 +111,6 @@ def PriorKey() -> str:
 
 
 def TimeIdle() -> int:
-    """A_TimeIdle: milliseconds since the system last got any input, generated input included."""
     info = _LastInputInfo(ctypes.sizeof(_LastInputInfo), 0)
     if not api.GetLastInputInfo(ctypes.byref(info)):
         return 0
@@ -131,15 +123,12 @@ def _IdleOf(device: str) -> int:
 
 
 def TimeIdleKeyboard() -> int:
-    """Physical keyboard idle time while the keyboard hook runs, else A_TimeIdle."""
     return _IdleOf("keyboard")
 
 
 def TimeIdleMouse() -> int:
-    """Physical mouse idle time while the mouse hook runs, else A_TimeIdle."""
     return _IdleOf("mouse")
 
 
 def TimeIdlePhysical() -> int:
-    """A_TimeIdlePhysical: ignores generated input of each device whose hook runs."""
     return min(TimeIdleKeyboard(), TimeIdleMouse())

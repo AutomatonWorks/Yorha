@@ -1,5 +1,3 @@
-"""ProcessExist, ProcessClose, Run, RunWait and the admin checks."""
-
 from __future__ import annotations
 
 import ctypes
@@ -57,7 +55,7 @@ def _ProcessEntries() -> list[tuple[int, str]]:
 
 
 def ProcessExist(nameOrPid: str | int | None = None) -> int:
-    """The PID of the first process with that name or PID, 0 when none; no argument = this process."""
+    """No argument is this process."""
     if (nameOrPid is None) or (nameOrPid == ""):
         return api.GetCurrentProcessId()
     text = str(nameOrPid)
@@ -72,7 +70,6 @@ def ProcessExist(nameOrPid: str | int | None = None) -> int:
 
 
 def ProcessClose(nameOrPid: str | int) -> int:
-    """Terminates the process and returns its PID, or 0 when it was not found or could not be closed."""
     pid = ProcessExist(nameOrPid)
     if not pid:
         return 0
@@ -86,7 +83,7 @@ def ProcessClose(nameOrPid: str | int) -> int:
 
 
 def ProcessStartTimeMs(pid: int) -> int:
-    """When the process started, in Unix epoch milliseconds."""
+    """Unix epoch milliseconds."""
     handle = api.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
     if not handle:
         raise OSError(ctypes.get_last_error(), f"Cannot open process {pid}")
@@ -111,7 +108,7 @@ def _ShowCommand(options: str) -> int:
 
 
 def _SplitTarget(target: str) -> tuple[str, str, str]:
-    """(verb, file, parameters) of a Run target, honouring a leading *Verb and a quoted file."""
+    """Honours a leading *Verb and a quoted file."""
     verb = ""
     if target.startswith("*"):
         verb, _, target = target[1:].partition(" ")
@@ -126,8 +123,8 @@ def _SplitTarget(target: str) -> tuple[str, str, str]:
 
 
 def _ShellExecute(verb: str, file: str, params: str, workingDir: str, show: int) -> int:
-    """ShellExecuteEx; returns the process handle (0 when the shell reused a running process)."""
     # pywin32 rejects None for its string fields: leave out the empty ones.
+    """0 when the shell reused a running process."""
     optional = {"lpVerb": verb, "lpParameters": params, "lpDirectory": workingDir}
     given = {key: value for key, value in optional.items() if value}
     try:
@@ -140,7 +137,7 @@ def _ShellExecute(verb: str, file: str, params: str, workingDir: str, show: int)
 
 
 def _Launch(target: str, workingDir: str, options: str) -> subprocess.Popen | int:
-    """A Popen for what CreateProcess can start, else the handle ShellExecuteEx returns."""
+    """A Popen when CreateProcess can start it, else the ShellExecuteEx handle."""
     show = _ShowCommand(options)
     verb, file, params = _SplitTarget(target)
     if not verb:
@@ -153,7 +150,7 @@ def _Launch(target: str, workingDir: str, options: str) -> subprocess.Popen | in
 
 
 def Run(target: str, workingDir: str = "", options: str = "") -> int:
-    """Run: starts `target` without waiting and returns its PID (0 when the shell started none)."""
+    """0 when the shell started no process."""
     launched = _Launch(target, workingDir, options)
     if isinstance(launched, subprocess.Popen):
         _children[:] = [child for child in _children if child.poll() is None]
@@ -167,7 +164,7 @@ def Run(target: str, workingDir: str = "", options: str = "") -> int:
 
 
 def RunWait(target: str, workingDir: str = "", options: str = "") -> int:
-    """RunWait: starts `target` and waits (through sleep, so a stop applies) for its exit code."""
+    """Waits through sleep, so a stop applies."""
     launched = _Launch(target, workingDir, options)
     if isinstance(launched, subprocess.Popen):
         while launched.poll() is None:
@@ -191,8 +188,7 @@ def IsAdmin() -> bool:
 
 
 def RelaunchAsAdmin(argv: list[str]) -> bool:
-    """Starts this program again elevated (UAC "runas") with `argv` (sys.argv); the caller exits after.
-    False when the user declined the prompt."""
+    """False when the user declined UAC; the caller exits after."""
     frozen = getattr(sys, "frozen", False)
     arguments = argv[1:] if frozen else argv
     executable = sys.executable
@@ -209,15 +205,14 @@ def RelaunchAsAdmin(argv: list[str]) -> bool:
     return True
 
 
-# The new copy is told which process it replaces: it loads while that one exits and waits for it in
-# WaitForReplacedProcess before doing anything the two would share (single instance, hooks).
+# the new copy loads while this one exits, then waits for it before taking shared things (hooks)
 WAIT_FOR_PID_ENV = "AUTOMATON_WAIT_FOR_PID"
 SYNCHRONIZE = 0x00100000
 REPLACED_PROCESS_TIMEOUT_MS = 30000
 
 
 def RelaunchOverlapped(argv: list[str]) -> None:
-    """Starts `argv` (interpreter first) right away; the caller exits right after."""
+    """The caller exits right after."""
     env = dict(os.environ)
     env[WAIT_FOR_PID_ENV] = str(os.getpid())
     # a onefile exe would otherwise reuse this process's unpack folder, which is deleted when this one exits
@@ -226,7 +221,7 @@ def RelaunchOverlapped(argv: list[str]) -> None:
 
 
 def WaitForReplacedProcess() -> float:
-    """Waits for the process this one replaces (RelaunchOverlapped) to end; returns the ms waited, 0 without one."""
+    """The process RelaunchOverlapped replaced."""
     pid = os.environ.pop(WAIT_FOR_PID_ENV, "")
     if not pid:
         return 0.0

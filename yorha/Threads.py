@@ -1,11 +1,4 @@
-"""Stop and pause for the macro thread.
-
-Cancellation is cooperative: a thread cannot be killed safely, so every wait in
-ported code goes through `sleep()` or another wait that calls `checkpoint()`.
-On the macro thread a requested stop raises MacroStopped there, and a pause
-blocks there until resumed. Other threads (GUI, hotkeys, timers) are never
-stopped or paused by it.
-"""
+"""Cooperative: every wait goes through sleep() or checkpoint(); only the macro thread stops or pauses."""
 
 from __future__ import annotations
 
@@ -13,8 +6,7 @@ import threading
 
 
 class MacroStopped(BaseException):
-    """Raised on the macro thread at its next wait after a stop. A BaseException so the
-    `except Exception` blocks of ported code do not swallow it."""
+    """BaseException so ported code's `except Exception` does not swallow it."""
 
 
 _stop = threading.Event()
@@ -66,8 +58,7 @@ def Checkpoint() -> None:
 
 
 def WaitEvent(event: threading.Event, timeoutMs: float | None = None) -> bool:
-    """Waits for `event` like Event.wait, but in short slices so a stop or pause on the
-    macro thread applies while it waits. A pause does not count towards the timeout."""
+    """Short slices so a stop or pause applies; a pause does not count towards the timeout."""
     remaining = None if (timeoutMs is None) else (timeoutMs / 1000)
     while True:
         Checkpoint()

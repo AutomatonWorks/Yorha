@@ -1,6 +1,4 @@
-"""Hotkeys Windows itself delivers (RegisterHotKey) to a thread of their own, with its own message loop.
-They keep firing when the low-level hook is gone or slow, the hotkey dispatcher is busy, or every hook
-hotkey is suspended. Windows swallows the key: the focused window never sees it."""
+"""RegisterHotKey: fires with the hook gone or the dispatcher busy; Windows swallows the key."""
 
 from __future__ import annotations
 
@@ -46,13 +44,12 @@ _ids = itertools.count(1)
 
 
 def Supported(spec: HotkeySpec) -> bool:
-    """RegisterHotKey takes one keyboard key with exact modifiers: no combos, releases, wildcards or mouse."""
+    """RegisterHotKey takes one key with exact modifiers: no combos, releases, wildcards or mouse."""
     return (spec.prefix is None) and (not spec.onRelease) and (not spec.wildcard) and (not IsMouseHotkey(spec))
 
 
 def Register(spec: HotkeySpec, onPress: Callable[[], None]) -> bool:
-    """Registers `spec` so each press calls onPress on the system hotkey thread, which must return at once.
-    False when Windows refuses it (another program owns the key) or the spec is not Supported."""
+    """OnPress runs on the system hotkey thread and must return at once."""
     if not Supported(spec):
         return False
     modifiers = MOD_NOREPEAT
@@ -71,8 +68,7 @@ def Register(spec: HotkeySpec, onPress: Callable[[], None]) -> bool:
 
 
 def SetEnabled(name: str, enabled: bool) -> bool:
-    """Switches a registered hotkey On or Off; Off gives the key back to the focused window. False when
-    `name` is not registered, or Windows refuses it back (another program took the key while it was Off)."""
+    """Off gives the key back to the focused window."""
     if _thread["id"] == 0:
         return False
 
@@ -111,7 +107,7 @@ def _Remove(name: str) -> None:
 
 
 def _OnLoopThread(fn: Callable[[], object]) -> object:
-    """RegisterHotKey binds the hotkey to the calling thread's message queue, so it runs on the loop thread."""
+    """RegisterHotKey binds to the calling thread's message queue."""
     _EnsureThread()
     done = threading.Event()
     result = []

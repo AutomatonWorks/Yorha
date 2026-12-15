@@ -1,5 +1,3 @@
-"""A_TickCount, Sleep, Random, A_Now, FormatTime and DateAdd."""
-
 from __future__ import annotations
 
 import random as _random
@@ -36,12 +34,11 @@ def TickCount() -> int:
 
 
 def Sleep(ms: float) -> None:
-    """Sleep(ms). On the macro thread a stop raises MacroStopped and a pause holds it."""
+    """On the macro thread a stop raises MacroStopped and a pause holds it."""
     WaitEvent(_never, max(0.0, ms))
 
 
 def Random(low: float, high: float) -> float:
-    """Random(low, high): an int when both bounds are ints, both bounds included."""
     if isinstance(low, int) and isinstance(high, int):
         return _random.randint(min(low, high), max(low, high))
     return _random.uniform(low, high)
@@ -52,7 +49,6 @@ def ANow() -> str:
 
 
 def ParseTimestamp(stamp: str) -> datetime:
-    """A YYYYMMDDHH24MISS stamp; missing trailing parts default like AHK (month and day 1)."""
     stamp = str(stamp)
     if len(stamp) < 14:
         stamp = stamp + _TIMESTAMP_DEFAULTS[(len(stamp) - 4):]
@@ -60,7 +56,7 @@ def ParseTimestamp(stamp: str) -> datetime:
 
 
 def FormatTime(stamp: str = "", fmt: str = "") -> str:
-    """FormatTime(stamp, fmt) for the date and time tokens (no locale formats)."""
+    """No locale formats."""
     moment = datetime.now() if (stamp == "") else ParseTimestamp(stamp)
     if fmt == "":
         fmt = "h:mm tt dddd, MMMM d, yyyy"

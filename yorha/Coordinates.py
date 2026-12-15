@@ -1,5 +1,4 @@
-"""CoordMode: what the Mouse and Pixel coordinates are relative to (the screen, the active window or its client
-area). Global, where AHK keeps one per thread."""
+"""Global, where AHK keeps one per thread."""
 
 from __future__ import annotations
 
@@ -17,7 +16,6 @@ _modes = {"tooltip": CLIENT, "pixel": CLIENT, "mouse": CLIENT, "caret": CLIENT, 
 
 
 def CoordMode(targetType: str, relativeTo: str = SCREEN) -> str:
-    """CoordMode(TargetType, RelativeTo := "Screen"); returns the previous setting."""
     target = targetType.lower()
     if (target not in _modes) or (relativeTo.lower() not in _RELATIVE_TO):
         raise ValueError(f"Invalid CoordMode: {targetType}, {relativeTo}")
@@ -27,17 +25,15 @@ def CoordMode(targetType: str, relativeTo: str = SCREEN) -> str:
 
 
 def CoordModeMouse() -> str:
-    """A_CoordModeMouse."""
     return _modes["mouse"]
 
 
 def CoordModePixel() -> str:
-    """A_CoordModePixel."""
     return _modes["pixel"]
 
 
 def Origin(targetType: str) -> tuple[int, int]:
-    """The screen point `targetType` coordinates count from; the screen's when no window is active."""
+    """The screen's origin when no window is active."""
     mode = _modes[targetType.lower()]
     hwnd = api.GetForegroundWindow()
     if (mode == SCREEN) or (not hwnd):

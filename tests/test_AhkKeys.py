@@ -52,7 +52,7 @@ def test_GetKeyNameOfAScanCodeIsTheKeyItTypes():
 
 @pytest.fixture
 def keyboard(monkeypatch):
-    """A key that is down for the first `downPolls` checks, on a clock Sleep moves forward."""
+    """Down for the first downPolls checks."""
     state = {"downPolls": 0, "checks": 0, "now": 0, "physical": []}
 
     def IsDown(key, physical):

@@ -1,5 +1,3 @@
-"""The key actions an AHK Send string stands for: braces, modifier symbols, {Blind}, {Raw}, {Text} and {Click}."""
-
 from __future__ import annotations
 
 import re
@@ -33,9 +31,7 @@ _TEXT_MODE_KEYS = {"\r": KeyCode(0x0D, 0, False), "\n": KeyCode(0x0D, 0, False),
 
 @dataclass(frozen=True)
 class KeyAction:
-    """One Send unit: a key pressed (down then up), held down or released; `char` is set for a Unicode packet
-    and `click` holds the options of a {Click}. `wrapped` marks the modifier down and up a modifier symbol or
-    a shifted character put around a key."""
+    """Wrapped: the modifier down/up a modifier symbol or shifted character puts around a key."""
     key: KeyCode
     kind: str = PRESS
     char: str = ""
@@ -44,7 +40,7 @@ class KeyAction:
 
 
 def BlindModifiers(keys: str) -> str | None:
-    """None when `keys` is not in Blind mode, else the modifier symbols {Blind^+} still releases."""
+    """None outside Blind mode."""
     match = _BLIND.match(keys)
     if match is None:
         return None
@@ -52,8 +48,7 @@ def BlindModifiers(keys: str) -> str | None:
 
 
 def ParseSend(keys: str) -> list[KeyAction]:
-    """The key actions of a Send string, modifiers wrapped around the key they precede. {Raw} and {Text} take
-    effect from where they appear to the end of the string."""
+    """{Raw} and {Text} apply from where they appear to the end."""
     actions: list[KeyAction] = []
     modifiers = ""
     blind = _BLIND.match(keys)
@@ -120,7 +115,7 @@ def _BraceActions(body: str) -> list[KeyAction]:
 
 
 def _WithArg(actions: list[KeyAction], arg: str) -> list[KeyAction]:
-    """The argument applies to the key itself; the modifiers wrapped around it keep their own down and up."""
+    """The wrapped modifiers keep their own down and up."""
     if arg == "":
         return actions
     if arg in _DOWN_ARGS:

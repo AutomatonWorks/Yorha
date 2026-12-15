@@ -1,5 +1,3 @@
-"""GetKeyState and KeyWait: logical, physical (the hook's view) and toggle state of keys and mouse buttons."""
-
 from __future__ import annotations
 
 import re
@@ -32,7 +30,7 @@ def _IsDown(key: KeyCode, physical: bool) -> bool:
 
 
 def GetKeyState(name: str, mode: str = "") -> bool:
-    """GetKeyState(name, mode): "P" physical (hook state when the hotkey hook runs), "T" toggle, "" logical."""
+    """Mode "P" reads the hook state while the hotkey hook runs."""
     key = _Key(name)
     mode = mode.upper()
     if mode == "T":
@@ -41,8 +39,6 @@ def GetKeyState(name: str, mode: str = "") -> bool:
 
 
 def KeyWait(name: str, options: str = "") -> int:
-    """KeyWait(KeyName, Options): waits for the key's release, or with "D" for its press. "L" checks the logical
-    state instead of the physical one, "T<seconds>" gives up after that long. Returns 1, or 0 on a timeout."""
     key = _Key(name)
     wantDown, logical, timeoutS = _KeyWaitOptions(options)
     deadline = None if (timeoutS is None) else (TickCount() + (timeoutS * 1000))

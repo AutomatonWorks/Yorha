@@ -1,5 +1,4 @@
-"""Global hotkeys with AHK syntax: a hook thread that only decides and queues, and a dispatcher thread
-that runs the callbacks."""
+"""The hook thread only decides and queues; the dispatcher thread runs the callbacks."""
 
 from __future__ import annotations
 
@@ -26,6 +25,8 @@ WM_APP_INSTALL_MOUSE = 0x8001
 WM_APP_REINSTALL = 0x8002
 # input the system saw this long after the hooks' last event means Windows dropped them
 HOOK_SILENCE_MS = 1500
+# a drop counts only when more unseen input follows the first within this long
+DROP_CONFIRM_MS = 5000
 LLKHF_EXTENDED = 0x01
 LLKHF_INJECTED = 0x10
 LLMHF_INJECTED = 0x01
@@ -66,11 +67,7 @@ def _Key(name: str) -> str:
 
 
 def Hotkey(name: str, callback: Callable[[str], object] | None = None, options: str = "") -> None:
-    """Hotkey(name, callback, options): registers or updates a hotkey; options "On"/"Off", "S" (keeps working
-    while suspended), "S0" and "I<level>" (input level: generated input fires it only from a higher SendLevel;
-    P<n>/T<n> ignored). Without a callback it only switches an existing hotkey.
-    "Panic" (a yorha addition): every press runs on a thread of its own and fires in any state. Windows
-    delivers it (RegisterHotKey, see SystemHotkeys) when it can; otherwise the hook fires it even suspended."""
+    """Option "Panic" (not AHK): each press on its own thread, fires even suspended, via RegisterHotKey when Windows allows."""
     words = {word.lower() for word in options.split()}
     key = _Key(name)
     if (callback is not None) and ("panic" in words) and _RegisterSystemHotkey(name, callback):
@@ -124,8 +121,6 @@ def _SwitchSystemHotkey(name: str, words: set[str]) -> None:
 
 
 def ClearHotkeys() -> None:
-    """Drops every hotkey, so the settings can register them again. Keys held right now still release
-    cleanly: the hook keeps what it swallowed."""
     SystemHotkeys.UnregisterAll()
     with _lock:
         _systemNames.clear()
@@ -139,7 +134,6 @@ def ClearHotkeys() -> None:
 
 
 def Suspend(state: bool | None = None) -> bool:
-    """Suspend: True disables every hotkey but the exempt ones, None toggles. Returns the new state."""
     with _lock:
         _matcher.suspended = (not _matcher.suspended) if (state is None) else state
         return _matcher.suspended
@@ -158,7 +152,7 @@ def SetSuspendExempt(name: str, exempt: bool = True) -> None:
 
 
 def PhysicalKeyDown(key: KeyCode) -> bool | None:
-    """The physical state the hook tracked, or None when the hook that sees `key` is not running."""
+    """None when the hook that would see `key` is not running."""
     if _hook["keyboard"] is None:
         return None
     if key.isMouse and (_hook["mouse"] is None):
@@ -175,7 +169,7 @@ def _SystemKeyDown(vk: int) -> bool:
 
 
 def _Decide(vk: int, extended: bool, up: bool, level: int | None) -> bool:
-    """Runs on the hook thread: must stay fast. Returns whether to hide the event."""
+    """Hook thread: Windows drops a hook whose callback is slow."""
     with _lock:
         if not up:
             _matcher.ForgetReleased(_SystemKeyDown)
@@ -196,8 +190,6 @@ def _Decide(vk: int, extended: bool, up: bool, level: int | None) -> bool:
 
 
 def _HotkeysSee(injected: bool, level: int | None) -> bool:
-    """Physical input, and AHK-style generated input above SendLevel 0; never other programs' generated input,
-    which also covers this package's own sends made without SendLevel."""
     return (not injected) or ((level is not None) and (level > 0))
 
 
@@ -321,10 +313,12 @@ class _LastInputInfo(ctypes.Structure):
     _fields_ = [("cbSize", wintypes.UINT), ("dwTime", wintypes.DWORD)]
 
 
+# GetLastInputInfo tick of the first input
+_suspect: list[int | None] = [None]
+
+
 def HookDropped() -> bool:
-    """Windows silently removes a low-level hook whose callback is too slow. With the mouse hook in, every
-    input reaches the hooks, so input the system saw well after the hooks' last event means they are
-    gone: this reinstalls them and returns True."""
+    """The mouse hook sees every input, so input the hooks never got means Windows removed them."""
     if (_hook["mouse"] is None) or (_hook["thread_id"] == 0):
         return False
     info = _LastInputInfo(ctypes.sizeof(_LastInputInfo), 0)
@@ -332,9 +326,21 @@ def HookDropped() -> bool:
         return False
     unseenMs = (info.dwTime - _lastEvent[0]) & 0xFFFFFFFF
     if (unseenMs > 0x7FFFFFFF) or (unseenMs < HOOK_SILENCE_MS):
+        _suspect[0] = None
         return False
+    if not _DropConfirmed(info.dwTime):
+        return False
+    _suspect[0] = None
     api.PostThreadMessageW(_hook["thread_id"], WM_APP_REINSTALL, 0, 0)
     return True
+
+
+def _DropConfirmed(inputTick: int) -> bool:
+    suspect = _suspect[0]
+    if (suspect is None) or (((inputTick - suspect) & 0xFFFFFFFF) > DROP_CONFIRM_MS):
+        _suspect[0] = inputTick
+        return False
+    return inputTick != suspect
 
 
 # ---- dispatcher ----
@@ -356,7 +362,6 @@ def _StartOwnThread(callback: Callable[[str], object], name: str, pressedTick: i
 
 
 def Dispatch(callback: Callable[[], object]) -> None:
-    """Runs `callback` on the hotkey dispatcher thread, after the callbacks already queued."""
     _queue.put(callback)
 
 
@@ -372,7 +377,6 @@ def _DispatchLoop() -> None:
 
 
 def Start() -> None:
-    """Installs the hooks and starts the dispatcher; does nothing when they already run."""
     if (_hook["thread"] is not None) and _hook["thread"].is_alive():
         return
     _ready.clear()

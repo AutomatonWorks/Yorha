@@ -1,4 +1,4 @@
-"""WinTitle matching (SetTitleMatchMode 2, case-sensitive) and the Win* functions, plus monitors and DPI."""
+"""SetTitleMatchMode 2, case-sensitive."""
 
 from __future__ import annotations
 
@@ -44,7 +44,6 @@ class WinCriteria:
 
 
 def ParseWinTitle(title: str | int) -> WinCriteria:
-    """The criteria of an AHK WinTitle: "A", a title substring, ahk_exe/ahk_pid/ahk_id/ahk_class or an HWND."""
     if isinstance(title, int):
         return WinCriteria(hwnd=title, pureHwnd=True)
     if title == "A":
@@ -123,7 +122,6 @@ def ProcessImagePath(pid: int) -> str:
 
 
 def WindowMatches(criteria: WinCriteria, hwnd: int, title: str, windowClass: str, pid: int, exePath: str) -> bool:
-    """Whether a window with these properties meets `criteria` (title contains, case-sensitive)."""
     if criteria.hwnd and (hwnd != criteria.hwnd):
         return False
     if criteria.title and (criteria.title not in title):
@@ -172,8 +170,7 @@ def _Find(title: str | int) -> int:
         return criteria.hwnd if api.IsWindow(criteria.hwnd) else 0
     if criteria.hwnd:
         return criteria.hwnd if (api.IsWindow(criteria.hwnd) and _Candidate(criteria, criteria.hwnd)) else 0
-    # Walking every top-level window costs ~1-2 ms and timers look the same window up many times a second:
-    # the last match is checked first and the walk runs only when it no longer matches.
+    # a full window walk costs ~1-2 ms and timers repeat the same lookup: try the last match first
     cacheKey = (title, _settings["detect_hidden"])
     cached = _foundByTitle.get(cacheKey, 0)
     if cached and api.IsWindow(cached) and _Candidate(criteria, cached):
@@ -223,7 +220,7 @@ def WinActivate(title: str | int = "") -> None:
 
 
 def _ForceForeground(hwnd: int) -> None:
-    """SetForegroundWindow with AHK's fallbacks: attach to the foreground thread's input, then Alt taps."""
+    """AHK's fallbacks: attach to the foreground thread's input, then Alt taps."""
     if api.SetForegroundWindow(hwnd) and (api.GetForegroundWindow() == hwnd):
         return
     if _AttachedActivate(hwnd):
@@ -252,7 +249,6 @@ def _AttachedActivate(hwnd: int) -> bool:
 
 
 def WinWaitActive(title: str | int = "", timeoutS: float | None = None) -> int:
-    """The active matching window's HWND, or 0 when `timeoutS` runs out first."""
     deadline = None if (timeoutS is None) else (TickCount() + (timeoutS * 1000))
     while True:
         hwnd = WinActive(title)
@@ -280,7 +276,7 @@ def ScreenToClient(hwnd: int, x: int, y: int) -> tuple[int, int]:
 
 
 def WinGetClientPos(title: str | int = "") -> tuple[int, int, int, int]:
-    """(x, y, width, height) of the client area, x and y in screen coordinates."""
+    """X and y in screen coordinates."""
     hwnd = RequireWindow(title)
     rect = wintypes.RECT()
     api.GetClientRect(hwnd, ctypes.byref(rect))
@@ -297,7 +293,6 @@ def WinGetPos(title: str | int = "") -> tuple[int, int, int, int]:
 
 def WinMove(x: int | None = None, y: int | None = None, width: int | None = None, height: int | None = None,
              title: str | int = "") -> None:
-    """WinMove: a None argument keeps that part of the current position or size."""
     hwnd = RequireWindow(title)
     current = WinGetPos(hwnd)
     wanted = [current[index] if (value is None) else value for index, value in enumerate((x, y, width, height))]
@@ -315,7 +310,6 @@ def WinGetStyle(title: str | int = "") -> int:
 
 
 def WinGetMinMax(title: str | int = "") -> int:
-    """-1 minimized, 1 maximized, 0 neither."""
     hwnd = RequireWindow(title)
     if api.IsIconic(hwnd):
         return -1
@@ -330,7 +324,7 @@ def WinGetPid(title: str | int = "") -> int:
 
 
 def _Monitors() -> list[api.MONITORINFOEXW]:
-    """Every monitor in EnumDisplayMonitors order, the numbering MonitorGet uses."""
+    """EnumDisplayMonitors order, the numbering MonitorGet uses."""
     found: list[api.MONITORINFOEXW] = []
 
     def Collect(handle, _hdc, _rect, _param):
@@ -382,7 +376,7 @@ def ScreenHeight() -> int:
 
 
 def EnsureDpiAwareness() -> None:
-    """Per-monitor-v2 DPI awareness unless the process already has it (Qt sets it at startup)."""
+    """Qt sets it at startup."""
     context = api.GetThreadDpiAwarenessContext()
     if api.GetAwarenessFromDpiAwarenessContext(context) != DPI_AWARENESS_PER_MONITOR_AWARE:
         api.SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)
