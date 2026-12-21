@@ -21,8 +21,8 @@ class PixelColorTarget:
 
     @staticmethod
     def ClickAt(coords, delay):
-        from yorha.Mouse import ClickClient
-        from yorha.Timing import Sleep
+        from yorha.pointer.Mouse import ClickClient
+        from yorha.scheduling.Timing import Sleep
         Sleep(delay)
         ClickClient(coords)
 

@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import logging
 
-from yorha.Threads import Checkpoint
-from yorha.Timing import TickCount
+from yorha.scheduling.Threads import Checkpoint
+from yorha.scheduling.Timing import TickCount
 
 
 class PixelGroup:

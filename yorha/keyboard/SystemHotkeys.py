@@ -11,7 +11,7 @@ from ctypes import wintypes
 from typing import NamedTuple
 
 from yorha import Win32Api as api
-from yorha.HotkeyMatcher import HotkeySpec, IsMouseHotkey
+from yorha.keyboard.HotkeyMatcher import HotkeySpec, IsMouseHotkey
 
 WM_HOTKEY = 0x0312
 WM_APP_REQUEST = 0x8001

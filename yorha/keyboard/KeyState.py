@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import re
 
-from yorha import KeyCodes
 from yorha import Win32Api as api
-from yorha.KeyCodes import KeyCode
-from yorha.Timing import Sleep, TickCount
+from yorha.keyboard import KeyCodes
+from yorha.keyboard.KeyCodes import KeyCode
+from yorha.scheduling.Timing import Sleep, TickCount
 
 # AHK's KeyWait checks about every 10 ms
 KEY_WAIT_POLL_MS = 10
@@ -22,7 +22,7 @@ def _Key(name: str) -> KeyCode:
 def _IsDown(key: KeyCode, physical: bool) -> bool:
     if physical:
         # Imported here: the hotkey module imports the input module this one sits next to.
-        from yorha import Hotkeys
+        from yorha.keyboard import Hotkeys
         state = Hotkeys.PhysicalKeyDown(key)
         if state is not None:
             return state

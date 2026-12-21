@@ -1,7 +1,5 @@
-from yorha.Control import ControlClick, ControlSend, ControlSendText, SetControlDelay
-from yorha.Coordinates import CoordMode, CoordModeMouse, CoordModePixel
 from yorha.Errors import TargetError
-from yorha.HotkeyContext import (
+from yorha.keyboard.HotkeyContext import (
     PriorHotkey,
     PriorKey,
     ThisHotkey,
@@ -12,8 +10,8 @@ from yorha.HotkeyContext import (
     TimeSincePriorHotkey,
     TimeSinceThisHotkey,
 )
-from yorha.Hotkeys import ClearHotkeys, HookDropped, Hotkey, SetSuspendExempt, Start, Stop, Suspend, Suspended
-from yorha.Input import (
+from yorha.keyboard.Hotkeys import ClearHotkeys, HookDropped, Hotkey, SetSuspendExempt, Start, Stop, Suspend, Suspended
+from yorha.keyboard.Input import (
     ReleaseHeldInputs,
     Send,
     SendEvent,
@@ -25,20 +23,9 @@ from yorha.Input import (
     SetKeyDelay,
     SetMouseDelay,
 )
-from yorha.InputCapture import InputHook
-from yorha.KeyCodes import GetKeyName, GetKeySC, GetKeyVK
-from yorha.KeyState import GetKeyState, KeyWait
-from yorha.Mouse import (
-    Click,
-    MouseClick,
-    MouseClickDrag,
-    MouseEventMove,
-    MouseGetPos,
-    MouseMove,
-    PixelTarget,
-    SetDefaultMouseSpeed,
-    SetMouseCurvedMotion,
-)
+from yorha.keyboard.InputCapture import InputHook
+from yorha.keyboard.KeyCodes import GetKeyName, GetKeySC, GetKeyVK
+from yorha.keyboard.KeyState import GetKeyState, KeyWait
 from yorha.Navigation import (
     BackToScreen,
     ClickUntil,
@@ -50,18 +37,19 @@ from yorha.Navigation import (
     WaitGone,
     WaitSettled,
 )
-from yorha.Process import (
-    IsAdmin,
-    ProcessClose,
-    ProcessExist,
-    ProcessStartTimeMs,
-    RelaunchAsAdmin,
-    RelaunchOverlapped,
-    Run,
-    RunWait,
-    WaitForReplacedProcess,
+from yorha.pointer.Coordinates import CoordMode, CoordModeMouse, CoordModePixel
+from yorha.pointer.Mouse import (
+    Click,
+    MouseClick,
+    MouseClickDrag,
+    MouseEventMove,
+    MouseGetPos,
+    MouseMove,
+    PixelTarget,
+    SetDefaultMouseSpeed,
+    SetMouseCurvedMotion,
 )
-from yorha.Threads import (
+from yorha.scheduling.Threads import (
     Checkpoint,
     ClearStop,
     IsMacroThread,
@@ -73,22 +61,25 @@ from yorha.Threads import (
     StopRequested,
     WaitEvent,
 )
-from yorha.Timers import ClearMacroTimers, SetTimer, SetTimerOnOwnThread
-from yorha.Timing import (
-    ANow,
-    DateAdd,
-    DateDiff,
-    FormatTime,
-    ParseTimestamp,
-    Random,
-    Sleep,
-    TickCount,
-)
-from yorha.ToolTip import ToolTip
+from yorha.scheduling.Timers import ClearMacroTimers, SetTimer, SetTimerOnOwnThread
+from yorha.scheduling.Timing import ANow, DateAdd, DateDiff, FormatTime, ParseTimestamp, Random, Sleep, TickCount
 from yorha.vision.Geometry import AspectRatio, Position, Resolution
 from yorha.vision.OffsetDef import OffsetDef
 from yorha.vision.PixelGroup import AllOf, AnyOf
-from yorha.Window import (
+from yorha.windows.Control import ControlClick, ControlSend, ControlSendText, SetControlDelay
+from yorha.windows.Process import (
+    IsAdmin,
+    ProcessClose,
+    ProcessExist,
+    ProcessStartTimeMs,
+    RelaunchAsAdmin,
+    RelaunchOverlapped,
+    Run,
+    RunWait,
+    WaitForReplacedProcess,
+)
+from yorha.windows.ToolTip import ToolTip
+from yorha.windows.Window import (
     ClientToScreen,
     DetectHiddenWindows,
     EnsureDpiAwareness,

@@ -8,10 +8,11 @@ from ctypes import wintypes
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
-from yorha import Coordinates, Input, KeyCodes, MouseMotion
 from yorha import Win32Api as api
-from yorha.SendParser import DOWN, PRESS, UP
-from yorha.Timing import Random, Sleep
+from yorha.keyboard import Input, KeyCodes
+from yorha.keyboard.SendParser import DOWN, PRESS, UP
+from yorha.pointer import Coordinates, MouseMotion
+from yorha.scheduling.Timing import Random, Sleep
 
 MOUSEEVENTF_MOVE = 0x0001
 MOUSEEVENTF_ABSOLUTE = 0x8000
@@ -254,7 +255,7 @@ def Click(*options: object, timeout: int = 0, variation: int = 0) -> bool | None
 def ClickClient(coords, *options):
     x, y = coords
     if Coordinates.CoordModeMouse() != Coordinates.CLIENT:
-        from yorha.Window import WinGetClientPos
+        from yorha.windows.Window import WinGetClientPos
         left, top, _, _ = WinGetClientPos("A")
         ox, oy = _Origin()
         x += left - ox

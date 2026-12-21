@@ -1,7 +1,7 @@
 import pytest
 
-from yorha.HotkeyMatcher import HotkeyMatcher, ParseHotkey
-from yorha.KeyCodes import KeyCode
+from yorha.keyboard.HotkeyMatcher import HotkeyMatcher, ParseHotkey
+from yorha.keyboard.KeyCodes import KeyCode
 
 LCTRL = 0xA2
 LSHIFT = 0xA0
@@ -188,7 +188,7 @@ def test_PhysicalStateTracksSidedModifiers():
 
 
 def test_SOptionKeepsAHotkeyWorkingWhileSuspendedAndClearDropsAll():
-    from yorha import Hotkeys
+    from yorha.keyboard import Hotkeys
 
     try:
         Hotkeys.Hotkey("F7", lambda *_: None, "P10 T1 S")
@@ -205,7 +205,8 @@ def test_SOptionKeepsAHotkeyWorkingWhileSuspendedAndClearDropsAll():
 
 
 def test_APressedHotkeyQueuesItsCallbackWithTheRegisteredName():
-    from yorha import Hotkeys, ThisHotkey
+    from yorha import ThisHotkey
+    from yorha.keyboard import Hotkeys
 
     seen = []
     try:

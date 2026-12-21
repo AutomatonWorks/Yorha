@@ -6,12 +6,12 @@ import ctypes
 import re
 from ctypes import wintypes
 
-from yorha import Input, KeyCodes
 from yorha import Win32Api as api
 from yorha.Errors import TargetError
-from yorha.SendParser import CLICK, DOWN, DOWN_KINDS, PRESS, UP, KeyAction, ParseSend
-from yorha.Timing import Sleep
-from yorha.Window import RequireWindow
+from yorha.keyboard import Input, KeyCodes
+from yorha.keyboard.SendParser import CLICK, DOWN, DOWN_KINDS, PRESS, UP, KeyAction, ParseSend
+from yorha.scheduling.Timing import Sleep
+from yorha.windows.Window import RequireWindow
 
 WM_KEYDOWN = 0x0100
 WM_KEYUP = 0x0101

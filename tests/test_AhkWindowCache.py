@@ -1,6 +1,6 @@
 import pytest
 
-from yorha import Window
+from yorha.windows import Window
 
 
 @pytest.fixture

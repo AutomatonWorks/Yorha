@@ -3,8 +3,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from yorha import KeyCodes
-from yorha.KeyCodes import KeyCode
+from yorha.keyboard import KeyCodes
+from yorha.keyboard.KeyCodes import KeyCode
 
 PASSTHROUGH = "~"
 WILDCARD = "*"

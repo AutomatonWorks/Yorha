@@ -1,7 +1,7 @@
 import pytest
 
-from yorha import Control
-from yorha import Input as ahk_input
+from yorha.keyboard import Input as ahk_input
+from yorha.windows import Control
 
 WINDOW = 0x100
 EDIT = 0x200

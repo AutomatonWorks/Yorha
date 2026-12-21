@@ -1,6 +1,6 @@
 import pytest
 
-from yorha import Hotkeys
+from yorha.keyboard import Hotkeys
 
 
 class FakeSystem:

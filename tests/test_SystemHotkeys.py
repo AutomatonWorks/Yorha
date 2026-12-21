@@ -3,9 +3,10 @@ import threading
 
 import pytest
 
-from yorha import Hotkeys, Suspend, SystemHotkeys
-from yorha import Input as ahk_input
-from yorha.HotkeyMatcher import ParseHotkey
+from yorha import Suspend
+from yorha.keyboard import Hotkeys, SystemHotkeys
+from yorha.keyboard import Input as ahk_input
+from yorha.keyboard.HotkeyMatcher import ParseHotkey
 
 windowsOnly = pytest.mark.skipif(sys.platform != "win32", reason="needs RegisterHotKey")
 # a combo no keyboard has, so the test never steals a key somebody uses

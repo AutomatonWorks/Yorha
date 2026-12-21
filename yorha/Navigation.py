@@ -1,9 +1,9 @@
 """Screen conditions and input retries. Timeouts are milliseconds."""
 
-from yorha.Input import Send
-from yorha.Mouse import Click, PixelTarget
-from yorha.Threads import Checkpoint
-from yorha.Timing import Sleep, TickCount
+from yorha.keyboard.Input import Send
+from yorha.pointer.Mouse import Click, PixelTarget
+from yorha.scheduling.Threads import Checkpoint
+from yorha.scheduling.Timing import Sleep, TickCount
 
 
 class ScreenNavError(RuntimeError):

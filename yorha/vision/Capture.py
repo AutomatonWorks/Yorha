@@ -22,7 +22,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from yorha.Window import WinExist
+from yorha.windows.Window import WinExist
 
 SRCCOPY = 0x00CC0020
 DIB_RGB_COLORS = 0

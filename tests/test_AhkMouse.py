@@ -1,9 +1,9 @@
 import pytest
 
-from yorha import Coordinates
-from yorha import Input as ahk_input
-from yorha import Mouse as ahk_mouse
-from yorha.SendParser import DOWN, PRESS, UP
+from yorha.keyboard import Input as ahk_input
+from yorha.keyboard.SendParser import DOWN, PRESS, UP
+from yorha.pointer import Coordinates
+from yorha.pointer import Mouse as ahk_mouse
 
 
 def test_MouseMoveTruncatesFloatCoordinatesLikeAhk(monkeypatch):

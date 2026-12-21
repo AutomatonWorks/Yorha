@@ -2,7 +2,8 @@ import sys
 
 import pytest
 
-from yorha import GetKeyName, GetKeySC, GetKeyVK, KeyState
+from yorha import GetKeyName, GetKeySC, GetKeyVK
+from yorha.keyboard import KeyState
 
 windowsOnly = pytest.mark.skipif(sys.platform != "win32", reason="needs the Windows keyboard layout")
 
@@ -95,8 +96,8 @@ def test_KeyWaitRejectsUnknownKeys():
 
 
 def test_MouseButtonsHaveNoHookStateWithoutTheMouseHook(monkeypatch):
-    from yorha import Hotkeys
-    from yorha.KeyCodes import GetKeyCode
+    from yorha.keyboard import Hotkeys
+    from yorha.keyboard.KeyCodes import GetKeyCode
     monkeypatch.setitem(Hotkeys._hook, "keyboard", 1)
     monkeypatch.setitem(Hotkeys._hook, "mouse", None)
     assert Hotkeys.PhysicalKeyDown(GetKeyCode("LButton")) is None

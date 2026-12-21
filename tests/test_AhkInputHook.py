@@ -1,7 +1,7 @@
 import pytest
 
-from yorha import InputCapture
-from yorha.InputCapture import InputHook
+from yorha.keyboard import InputCapture
+from yorha.keyboard.InputCapture import InputHook
 
 ENTER = 0x0D
 ESCAPE = 0x1B
@@ -31,7 +31,7 @@ def typing(monkeypatch):
     monkeypatch.setattr(InputCapture, "_active", [])
     monkeypatch.setattr(InputCapture, "_hiddenDowns", set())
     monkeypatch.setattr(InputCapture, "_heldModifiers", set())
-    from yorha import Hotkeys
+    from yorha.keyboard import Hotkeys
     monkeypatch.setattr(Hotkeys, "Start", lambda: None)
     return dispatched
 

@@ -1,7 +1,7 @@
 """Client-relative coordinates and resolution profiles."""
 
 from yorha.Errors import TargetError
-from yorha.Window import WinGetClientPos
+from yorha.windows.Window import WinGetClientPos
 
 
 # Named screen height constants - use these as dict keys everywhere instead of magic numbers.

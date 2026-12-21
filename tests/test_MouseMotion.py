@@ -1,6 +1,6 @@
 import random
 
-from yorha import MouseMotion
+from yorha.pointer import MouseMotion
 
 
 def test_SpeedZeroIsAnInstantJump():

@@ -3,8 +3,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, replace
 
-from yorha import KeyCodes
-from yorha.KeyCodes import KeyCode
+from yorha.keyboard import KeyCodes
+from yorha.keyboard.KeyCodes import KeyCode
 
 PRESS = "press"
 DOWN = "down"

@@ -7,8 +7,8 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from yorha.Threads import IsMacroThread, MacroStopped, MarkMacroThread
-from yorha.Timing import TickCount
+from yorha.scheduling.Threads import IsMacroThread, MacroStopped, MarkMacroThread
+from yorha.scheduling.Timing import TickCount
 
 DEFAULT_PERIOD_MS = 250
 

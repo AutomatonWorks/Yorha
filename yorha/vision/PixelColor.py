@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from yorha.Threads import Checkpoint
-from yorha.Timing import TickCount
+from yorha.scheduling.Threads import Checkpoint
+from yorha.scheduling.Timing import TickCount
 from yorha.vision.Geometry import AspectRatio, Position
 from yorha.vision.PixelColorTarget import PixelColorTarget
 

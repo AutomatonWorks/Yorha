@@ -2,8 +2,8 @@ import threading
 
 import pytest
 
-from yorha import HotkeyContext, InputLevel
-from yorha.HotkeyMatcher import HotkeyMatcher, ParseHotkey
+from yorha.keyboard import HotkeyContext, InputLevel
+from yorha.keyboard.HotkeyMatcher import HotkeyMatcher, ParseHotkey
 
 F5 = 0x74
 
@@ -96,7 +96,7 @@ def test_GeneratedKeysDoNotCountAsPhysicallyHeld():
 
 
 def test_TheHookSeesPhysicalInputAndAhkInputAboveLevelZeroOnly():
-    from yorha import Hotkeys
+    from yorha.keyboard import Hotkeys
     assert Hotkeys._HotkeysSee(False, None)
     assert not Hotkeys._HotkeysSee(True, None)
     assert not Hotkeys._HotkeysSee(True, InputLevel.LevelOf(InputLevel.ExtraInfo(0)))
@@ -104,7 +104,7 @@ def test_TheHookSeesPhysicalInputAndAhkInputAboveLevelZeroOnly():
 
 
 def test_HotkeyOptionISetsTheInputLevel():
-    from yorha import Hotkeys
+    from yorha.keyboard import Hotkeys
     try:
         Hotkeys.Hotkey("F5", lambda name: None, "I2")
         assert Hotkeys._matcher.levels["f5"] == 2
@@ -114,8 +114,8 @@ def test_HotkeyOptionISetsTheInputLevel():
 
 
 def test_TheKeyboardHookRecordsHistoryAndFeedsInputHooksButSkipsItsOwnLevelZeroInput(clock, monkeypatch):
-    from yorha import Hotkeys, InputCapture
     from yorha import Win32Api as api
+    from yorha.keyboard import Hotkeys, InputCapture
     fed = []
     decided = []
     monkeypatch.setattr(InputCapture, "Feed", lambda vk, sc, extended, up, level, held: fed.append((vk, level)) or False)

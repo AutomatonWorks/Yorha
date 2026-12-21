@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import logging
 
-from yorha.Threads import Checkpoint
+from yorha.scheduling.Threads import Checkpoint
 from yorha.vision.Geometry import ClientSize, _16_10BaseHeight, _EntryHeight, _YZone
 from yorha.vision.PixelColor import PixelColor
 from yorha.vision.PixelColorArea import PixelColorArea

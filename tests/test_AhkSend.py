@@ -2,10 +2,10 @@ import sys
 
 import pytest
 
-from yorha import Input as ahk_input
-from yorha import InputLevel
-from yorha.KeyCodes import GetKeyCode, KeyCode
-from yorha.SendParser import CLICK, DOWN, DOWN_REMEMBERED, DOWN_TEMP, PRESS, UP, BlindModifiers, ParseSend
+from yorha.keyboard import Input as ahk_input
+from yorha.keyboard import InputLevel
+from yorha.keyboard.KeyCodes import GetKeyCode, KeyCode
+from yorha.keyboard.SendParser import CLICK, DOWN, DOWN_REMEMBERED, DOWN_TEMP, PRESS, UP, BlindModifiers, ParseSend
 
 CTRL = 0x11
 SHIFT = 0x10
@@ -264,7 +264,7 @@ def test_ABracedShiftedCharacterKeepsItsShift():
 
 
 def test_AClickInsideSendEventFollowsEventMode(sent, monkeypatch):
-    from yorha import Mouse
+    from yorha.pointer import Mouse
     modes = []
     monkeypatch.setattr(Mouse, "_Press", lambda vk, count, kind, mode=None: modes.append(mode))
     ahk_input.SendEvent("{Click}")

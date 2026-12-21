@@ -11,11 +11,11 @@ import threading
 from collections.abc import Callable
 from ctypes import wintypes
 
-from yorha import HotkeyContext, InputCapture, InputLevel, KeyCodes, SystemHotkeys
-from yorha import Input as ahk_input
 from yorha import Win32Api as api
-from yorha.HotkeyMatcher import MENU_MASK_KEY, Decision, HotkeyMatcher, IsMouseHotkey, ParseHotkey
-from yorha.KeyCodes import KeyCode
+from yorha.keyboard import HotkeyContext, InputCapture, InputLevel, KeyCodes, SystemHotkeys
+from yorha.keyboard import Input as ahk_input
+from yorha.keyboard.HotkeyMatcher import MENU_MASK_KEY, Decision, HotkeyMatcher, IsMouseHotkey, ParseHotkey
+from yorha.keyboard.KeyCodes import KeyCode
 
 WH_KEYBOARD_LL = 13
 WH_MOUSE_LL = 14

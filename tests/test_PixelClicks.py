@@ -7,13 +7,13 @@ from yorha import (
     Click,
     ClickUntil,
     ClickWhile,
-    Mouse,
     PixelColor,
     PixelColorArea,
     PixelDef,
     Position,
     ScreenSnapshot,
 )
+from yorha.pointer import Mouse
 
 
 @pytest.fixture

@@ -5,10 +5,10 @@ import re
 import threading
 from collections.abc import Callable
 
-from yorha import KeyCodes
 from yorha import Win32Api as api
-from yorha.KeyCodes import KeyCode
-from yorha.Threads import WaitEvent
+from yorha.keyboard import KeyCodes
+from yorha.keyboard.KeyCodes import KeyCode
+from yorha.scheduling.Threads import WaitEvent
 
 DEFAULT_LENGTH_LIMIT = 1023
 VK_CAPITAL = 0x14
@@ -61,7 +61,7 @@ def Feed(vk: int, sc: int, extended: bool, up: bool, level: int | None, held: fr
 
 def _Dispatch(callback: Callable[[], object]) -> None:
     # Imported here: the hotkey module imports this one to feed it.
-    from yorha import Hotkeys
+    from yorha.keyboard import Hotkeys
     Hotkeys.Dispatch(callback)
 
 
@@ -178,7 +178,7 @@ class InputHook:
             self.InProgress = True
             self._ended.clear()
         # Imported here: the hotkey module imports this one to feed it.
-        from yorha import Hotkeys
+        from yorha.keyboard import Hotkeys
         Hotkeys.Start()
         with _activeLock:
             _active.append(self)

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from yorha import Win32Api as api
 from yorha.Errors import TargetError
-from yorha.Timing import Sleep, TickCount
+from yorha.scheduling.Timing import Sleep, TickCount
 
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 GWL_STYLE = -16

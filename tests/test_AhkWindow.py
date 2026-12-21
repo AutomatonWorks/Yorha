@@ -4,18 +4,10 @@ from ctypes import wintypes
 
 import pytest
 
-from yorha import (
-    Coordinates,
-    MonitorGet,
-    MonitorGetCount,
-    MonitorGetPrimary,
-    MouseGetPos,
-    TargetError,
-    WinExist,
-    WinGetPos,
-)
+from yorha import MonitorGet, MonitorGetCount, MonitorGetPrimary, MouseGetPos, TargetError, WinExist, WinGetPos
 from yorha import Win32Api as api
-from yorha.Window import ParseWinTitle, WinCriteria, WindowMatches
+from yorha.pointer import Coordinates
+from yorha.windows.Window import ParseWinTitle, WinCriteria, WindowMatches
 
 windowsOnly = pytest.mark.skipif(sys.platform != "win32", reason="needs real Windows windows")
 

@@ -9,14 +9,13 @@ from ctypes import wintypes
 from pathlib import Path
 
 from yorha import Win32Api as api
-from yorha.Timing import Sleep
+from yorha.scheduling.Timing import Sleep
 
 if sys.platform == "win32":
     import pywintypes
+    import win32api
     import win32process
     from win32com.shell import shell
-
-    import win32api
 
 TH32CS_SNAPPROCESS = 0x00000002
 INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value

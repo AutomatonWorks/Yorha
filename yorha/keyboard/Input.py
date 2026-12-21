@@ -3,11 +3,21 @@ from __future__ import annotations
 import ctypes
 import threading
 
-from yorha import InputLevel, KeyCodes
 from yorha import Win32Api as api
-from yorha.KeyCodes import KeyCode
-from yorha.SendParser import CLICK, DOWN, DOWN_KINDS, DOWN_REMEMBERED, PRESS, UP, BlindModifiers, KeyAction, ParseSend
-from yorha.Timing import Sleep
+from yorha.keyboard import InputLevel, KeyCodes
+from yorha.keyboard.KeyCodes import KeyCode
+from yorha.keyboard.SendParser import (
+    CLICK,
+    DOWN,
+    DOWN_KINDS,
+    DOWN_REMEMBERED,
+    PRESS,
+    UP,
+    BlindModifiers,
+    KeyAction,
+    ParseSend,
+)
+from yorha.scheduling.Timing import Sleep
 
 KEYEVENTF_EXTENDEDKEY = 0x0001
 KEYEVENTF_KEYUP = 0x0002
@@ -160,7 +170,7 @@ def _Perform(emitter: Emitter, action: KeyAction) -> None:
     if action.kind == CLICK:
         emitter.Flush()
         # Imported here: the mouse module sends its buttons through this one.
-        from yorha import Mouse
+        from yorha.pointer import Mouse
         Mouse.ClickIn(EVENT if (not emitter.buffered) else INPUT, action.click)
         return
     if action.key.vk in KeyCodes.WHEEL_VKS:
@@ -224,7 +234,7 @@ def _RestoreModifiers(emitter: Emitter, lifted: list[int]) -> None:
 
 def _StillPhysicallyDown(vk: int) -> bool:
     # Imported here: the hotkey module imports this one to replay native key presses.
-    from yorha import Hotkeys
+    from yorha.keyboard import Hotkeys
     physical = Hotkeys.PhysicalKeyDown(KeyCode(vk))
     # Without the hook there is no telling: assume the user still holds it, like AHK.
     return True if (physical is None) else physical
