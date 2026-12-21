@@ -35,8 +35,20 @@ from yorha.Mouse import (
     MouseEventMove,
     MouseGetPos,
     MouseMove,
+    PixelTarget,
     SetDefaultMouseSpeed,
     SetMouseCurvedMotion,
+)
+from yorha.Navigation import (
+    BackToScreen,
+    ClickUntil,
+    ClickWhile,
+    IsInScreen,
+    OpenByKey,
+    ScreenNavError,
+    SendKeyUntil,
+    WaitGone,
+    WaitSettled,
 )
 from yorha.Process import (
     IsAdmin,
@@ -73,6 +85,9 @@ from yorha.Timing import (
     TickCount,
 )
 from yorha.ToolTip import ToolTip
+from yorha.vision.Geometry import AspectRatio, Position, Resolution
+from yorha.vision.OffsetDef import OffsetDef
+from yorha.vision.PixelGroup import AllOf, AnyOf
 from yorha.Window import (
     ClientToScreen,
     DetectHiddenWindows,
@@ -99,7 +114,27 @@ from yorha.Window import (
     WinWaitActive,
 )
 
+
+def __getattr__(name):
+    # Input-only applications need no capture backend at startup.
+    if name in {"ScreenSnapshot", "PixelSearch", "PixelGetColor", "ImageSearch"}:
+        from yorha.vision.Capture import ScreenSnapshot
+        value = ScreenSnapshot if name == "ScreenSnapshot" else getattr(ScreenSnapshot, name)
+    elif name in {"PixelColor", "PixelColorArea", "PixelDef"}:
+        from yorha.vision.PixelColor import PixelColor
+        from yorha.vision.PixelColorArea import PixelColorArea
+        from yorha.vision.PixelDef import PixelDef
+        value = {"PixelColor": PixelColor, "PixelColorArea": PixelColorArea, "PixelDef": PixelDef}[name]
+    else:
+        raise AttributeError(name)
+    globals()[name] = value
+    return value
+
+
 __all__ = [
+    "AllOf", "AnyOf", "AspectRatio", "BackToScreen", "ClickUntil", "ClickWhile", "ImageSearch", "IsInScreen",
+    "OffsetDef", "OpenByKey", "PixelColor", "PixelColorArea", "PixelDef", "PixelGetColor", "PixelSearch", "PixelTarget", "Position", "Resolution",
+    "ScreenNavError", "ScreenSnapshot", "SendKeyUntil", "WaitGone", "WaitSettled",
     "MacroStopped", "TargetError",
     "ANow", "Checkpoint", "ClearStop", "ClientToScreen", "DateAdd", "DateDiff", "DetectHiddenWindows",
     "ClearHotkeys", "EnsureDpiAwareness", "FormatTime", "GetKeyState", "HookDropped", "Hotkey",

@@ -6,6 +6,7 @@ import re
 import time
 from ctypes import wintypes
 from dataclasses import dataclass
+from typing import Protocol, runtime_checkable
 
 from yorha import Coordinates, Input, KeyCodes, MouseMotion
 from yorha import Win32Api as api
@@ -234,8 +235,31 @@ def _Number(word: str) -> float:
         raise ValueError(f"Invalid Click option: {word}") from None
 
 
-def Click(*options: object) -> None:
+@runtime_checkable
+class PixelTarget(Protocol):
+    def ResolveClick(self, timeout: int, variation: int) -> list | tuple | None: ...
+
+
+def Click(*options: object, timeout: int = 0, variation: int = 0) -> bool | None:
+    """Pixel targets use client coordinates. A missing target returns False without sending input."""
+    if options and isinstance(options[0], PixelTarget):
+        coords = options[0].ResolveClick(max(1, timeout), variation)
+        if not coords:
+            return False
+        ClickClient(coords, *options[1:])
+        return True
     ClickIn(None, *options)
+
+
+def ClickClient(coords, *options):
+    x, y = coords
+    if Coordinates.CoordModeMouse() != Coordinates.CLIENT:
+        from yorha.Window import WinGetClientPos
+        left, top, _, _ = WinGetClientPos("A")
+        ox, oy = _Origin()
+        x += left - ox
+        y += top - oy
+    ClickIn(None, x, y, *options)
 
 
 def ClickIn(mode: str | None, *options: object) -> None:
