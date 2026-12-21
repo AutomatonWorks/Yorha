@@ -50,7 +50,7 @@ class OffsetDef:
         if height not in self._map:
             raise RuntimeError(f"OffsetDef: no value for height {actualHeight}. Defined heights: {self._DefinedHeights()}")
         val = self._map[height]
-        return ScaleToScreen(val + (_YZone(val) * nudge), _ScaledBaseHeight(self.ClientSize()[1])[1])
+        return ScaleToScreen(val + (_YZone(val, height) * nudge), _ScaledBaseHeight(actualHeight)[1])
 
     def _DefinedHeights(self) -> str:
         return ", ".join(str(h) for h in self._map)

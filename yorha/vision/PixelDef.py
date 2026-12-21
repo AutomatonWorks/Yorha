@@ -99,12 +99,12 @@ class PixelDef:
         clone = obj.Clone()
         if isinstance(obj, PixelColor):
             c = clone.GetCoords()
-            zone = _YZone(c[1])
+            zone = _YZone(c[1], height)
             clone.SetCoords([c[0], c[1] + (zone * yOffset)])
         else:
             c1 = clone.GetTopLeftCoords()
             c2 = clone.GetBottomRightCoords()
-            zone = _YZone((c1[1] + c2[1]) / 2)
+            zone = _YZone((c1[1] + c2[1]) / 2, height)
             clone.SetTopLeftCoords([c1[0], c1[1] + (zone * yOffset)])
             clone.SetBottomRightCoords([c2[0], c2[1] + (zone * yOffset)])
         return clone

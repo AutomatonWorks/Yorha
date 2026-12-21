@@ -63,8 +63,9 @@ def ScaleToScreen(value, scale):
 
 
 # Returns 0 if y is in the top HUD bar (anchored, no nudge), 1 otherwise (full nudge).
-def _YZone(y) -> int:
-    return 0 if (y < 150) else 1
+def _YZone(y, baseHeight) -> int:
+    threshold = (150 * baseHeight) / Resolution.FHD
+    return 0 if (y < threshold) else 1
 
 
 def ClientSize():
