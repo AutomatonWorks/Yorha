@@ -220,7 +220,11 @@ def WinActivate(title: str | int = "") -> None:
 
 
 def _ForceForeground(hwnd: int) -> None:
-    """AHK's fallbacks: attach to the foreground thread's input, then Alt taps."""
+    """An empty mouse event, then AHK's fallbacks: attach to the foreground thread's input, then Alt taps."""
+    if api.SetForegroundWindow(hwnd) and (api.GetForegroundWindow() == hwnd):
+        return
+    # sending input earns the right to take the foreground; attaching can leave a game ignoring its input
+    api.mouseEvent(0, 0, 0, 0, 0)
     if api.SetForegroundWindow(hwnd) and (api.GetForegroundWindow() == hwnd):
         return
     if _AttachedActivate(hwnd):

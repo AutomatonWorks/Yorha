@@ -165,6 +165,7 @@ UnregisterHotKey = _Proto(user32, "UnregisterHotKey", w.BOOL, w.HWND, ctypes.c_i
 # Processes
 GetCurrentThreadId = _Proto(kernel32, "GetCurrentThreadId", w.DWORD)
 GetCurrentProcessId = _Proto(kernel32, "GetCurrentProcessId", w.DWORD)
+GetCurrentProcess = _Proto(kernel32, "GetCurrentProcess", w.HANDLE)
 GetModuleHandleW = _Proto(kernel32, "GetModuleHandleW", w.HMODULE, w.LPCWSTR)
 OpenProcess = _Proto(kernel32, "OpenProcess", w.HANDLE, w.DWORD, w.BOOL, w.DWORD)
 CloseHandle = _Proto(kernel32, "CloseHandle", w.BOOL, w.HANDLE)
