@@ -4,7 +4,18 @@ from ctypes import wintypes
 
 import pytest
 
-from yorha import MonitorGet, MonitorGetCount, MonitorGetPrimary, MouseGetPos, TargetError, WinExist, WinGetPos
+from yorha import (
+    MonitorGet,
+    MonitorGetCount,
+    MonitorGetPrimary,
+    MouseGetPos,
+    TargetError,
+    WinExist,
+    WinGetClientPos,
+    WinGetPos,
+    WinGetStyle,
+    WinSetStyle,
+)
 from yorha import Win32Api as api
 from yorha.pointer import Coordinates
 from yorha.windows.Window import ParseWinTitle, WinCriteria, WindowMatches
@@ -41,6 +52,23 @@ def test_ExeMatchesNameCaseInsensitivelyOrFullPath():
     assert WindowMatches(ParseWinTitle("ahk_exe " + path), 1, "", "", 7, path)
     assert not WindowMatches(ParseWinTitle("ahk_exe other.exe"), 1, "", "", 7, path)
     assert not WindowMatches(ParseWinTitle("ahk_pid 8"), 1, "", "", 7, path)
+
+
+@windowsOnly
+def test_ANewStyleRedrawsTheFrameAtOnce():
+    WS_CAPTION, WS_POPUP = 0x00C00000, 0x80000000
+    createWindow = ctypes.WinDLL("user32").CreateWindowExW
+    createWindow.restype = wintypes.HWND
+    # hidden: it has no WS_VISIBLE
+    hwnd = createWindow(0, "Static", "", wintypes.DWORD(WS_POPUP), 10, 20, 400, 300, None, None, None, None)
+    try:
+        assert WinGetClientPos(hwnd) == (10, 20, 400, 300)
+        WinSetStyle(WS_CAPTION, hwnd)
+        assert (WinGetStyle(hwnd) & WS_CAPTION) == WS_CAPTION
+        assert WinGetPos(hwnd) == (10, 20, 400, 300)
+        assert WinGetClientPos(hwnd)[3] < 300
+    finally:
+        ctypes.WinDLL("user32").DestroyWindow(wintypes.HWND(hwnd))
 
 
 @windowsOnly

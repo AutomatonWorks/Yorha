@@ -142,6 +142,9 @@ MoveWindow = _Proto(user32, "MoveWindow", w.BOOL, w.HWND, ctypes.c_int, ctypes.c
                     ctypes.c_int, w.BOOL)
 ShowWindow = _Proto(user32, "ShowWindow", w.BOOL, w.HWND, ctypes.c_int)
 GetWindowLongPtrW = _Proto(user32, "GetWindowLongPtrW", LONG_PTR, w.HWND, ctypes.c_int)
+SetWindowLongPtrW = _Proto(user32, "SetWindowLongPtrW", LONG_PTR, w.HWND, ctypes.c_int, LONG_PTR)
+SetWindowPos = _Proto(user32, "SetWindowPos", w.BOOL, w.HWND, w.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                      ctypes.c_int, w.UINT)
 
 # Monitors and DPI
 EnumDisplayMonitors = _Proto(user32, "EnumDisplayMonitors", w.BOOL, w.HDC, ctypes.POINTER(w.RECT),

@@ -102,6 +102,7 @@ from yorha.windows.Window import (
     WinGetTitle,
     WinMinimize,
     WinMove,
+    WinSetStyle,
     WinWaitActive,
 )
 
@@ -137,7 +138,7 @@ __all__ = [
     "SetSuspendExempt", "ClearMacroTimers", "SetTimer", "SetTimerOnOwnThread", "SetWinDelay", "Sleep", "Start", "Stop", "StopRequested", "Suspend",
     "Suspended", "TickCount", "ToolTip", "WaitEvent", "WinActivate", "WinActive", "WinExist", "WinGetClientPos",
     "WinGetMinMax", "WinGetPid", "WinGetPos", "WinGetStyle", "WinGetTitle", "WinMinimize", "WinMove",
-    "WinWaitActive",
+    "WinSetStyle", "WinWaitActive",
     "Click", "ControlClick", "ControlSend", "ControlSendText", "CoordMode", "CoordModeMouse", "CoordModePixel",
     "GetKeyName", "GetKeySC", "GetKeyVK", "InputHook", "KeyWait", "MouseClickDrag", "PriorHotkey", "PriorKey",
     "SendEvent", "SendInput", "SendLevel", "SendMode", "SendPlay", "SendText", "SetControlDelay", "ThisHotkey",

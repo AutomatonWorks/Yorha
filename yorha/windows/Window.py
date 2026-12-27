@@ -13,6 +13,8 @@ from yorha.scheduling.Timing import Sleep, TickCount
 
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 GWL_STYLE = -16
+# SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED: only redraw the frame
+SWP_FRAME_ONLY = 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020
 SW_MINIMIZE = 6
 SW_RESTORE = 9
 VK_MENU = 0x12
@@ -311,6 +313,13 @@ def WinMinimize(title: str | int = "") -> None:
 
 def WinGetStyle(title: str | int = "") -> int:
     return api.GetWindowLongPtrW(RequireWindow(title), GWL_STYLE) & 0xFFFFFFFF
+
+
+def WinSetStyle(style: int, title: str | int = "") -> None:
+    hwnd = RequireWindow(title)
+    api.SetWindowLongPtrW(hwnd, GWL_STYLE, style)
+    api.SetWindowPos(hwnd, None, 0, 0, 0, 0, SWP_FRAME_ONLY)
+    _WinDelay()
 
 
 def WinGetMinMax(title: str | int = "") -> int:
