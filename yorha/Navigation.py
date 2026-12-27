@@ -31,6 +31,10 @@ SETTLE_MS = 100
 # Generous waits for slow PCs: a menu or button showing up, and a loading screen ending
 UI_TIMEOUT_MS = 5000
 LOAD_TIMEOUT_MS = 30000
+# A screen that shows sooner than this after an Esc was not opened by it (the fastest real one takes about 200)
+LATE_ESC_MS = 150
+# How long that Esc is given to leave the screen again
+LATE_ESC_SETTLE_MS = 500
 
 
 # Waits for `pixels` with a generous `timeout` for loads and slow PCs, then lets the screen settle.
@@ -121,9 +125,16 @@ def BackToScreen(pixels, loops: int = 10, delay: int = 500, sleepMs: int = 400, 
             if reopenKey == "":
                 raise ScreenNavError(f"Went past {ScreenName(pixels)} into {ScreenName(overshoot)}")
             return OpenByKey(reopenKey, pixels, overshoot, 5000, 50, 50, 0, variation, sendKey=sendKey)
+        pressedAt = TickCount()
         sendKey("Esc")
         Sleep(sleepMs)
-        if IsInScreen(pixels, delay, variation):
+        if not IsInScreen(pixels, delay, variation):
+            continue
+        if (TickCount() - pressedAt) >= LATE_ESC_MS:
+            return True
+        # Too soon to come from this Esc: `pixels` was loading by itself and the Esc may be leaving it again
+        Sleep(LATE_ESC_SETTLE_MS)
+        if IsInScreen(pixels, 100, variation):
             return True
     raise ScreenNavError(f"Couldn't get back to {ScreenName(pixels)}")
 
