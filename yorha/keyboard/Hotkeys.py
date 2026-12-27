@@ -12,7 +12,7 @@ from collections.abc import Callable
 from ctypes import wintypes
 
 from yorha import Win32Api as api
-from yorha.keyboard import HotkeyContext, InputCapture, InputLevel, KeyCodes, SystemHotkeys
+from yorha.keyboard import HookPing, HotkeyContext, InputCapture, InputLevel, KeyCodes, SystemHotkeys
 from yorha.keyboard import Input as ahk_input
 from yorha.keyboard.HotkeyMatcher import MENU_MASK_KEY, Decision, HotkeyMatcher, IsMouseHotkey, ParseHotkey
 from yorha.keyboard.KeyCodes import KeyCode
@@ -23,9 +23,9 @@ HC_ACTION = 0
 WM_QUIT = 0x0012
 WM_APP_INSTALL_MOUSE = 0x8001
 WM_APP_REINSTALL = 0x8002
-# input the system saw this long after the hooks' last event means Windows dropped them
+# input the system saw this long after the hooks' last event is worth a ping
 HOOK_SILENCE_MS = 1500
-# a drop counts only when more unseen input follows the first within this long
+# only when more unseen input follows the first within this long
 DROP_CONFIRM_MS = 5000
 LLKHF_EXTENDED = 0x01
 LLKHF_INJECTED = 0x10
@@ -45,7 +45,6 @@ log = logging.getLogger(__name__)
 
 if sys.platform == "win32":
     _kernel32 = ctypes.windll.kernel32
-    _user32 = ctypes.windll.user32
 # GetTickCount of the last event either hook saw
 _lastEvent = [0]
 
@@ -215,6 +214,8 @@ def _KeyboardProc(code: int, wParam: int, lParam: int) -> int:
     if code == HC_ACTION:
         _lastEvent[0] = _kernel32.GetTickCount()
         info = api.KBDLLHOOKSTRUCT.from_address(lParam)
+        if HookPing.Answer("keyboard", info.dwExtraInfo):
+            return 1
         if _OnKeyEvent(info, wParam in KEY_UP_MESSAGES):
             return 1
     return api.CallNextHookEx(None, code, wParam, lParam)
@@ -251,6 +252,8 @@ def _MouseProc(code: int, wParam: int, lParam: int) -> int:
     if code == HC_ACTION:
         _lastEvent[0] = _kernel32.GetTickCount()
         info = api.MSLLHOOKSTRUCT.from_address(lParam)
+        if HookPing.Answer("mouse", info.dwExtraInfo):
+            return 1
         if _OnMouseEvent(wParam, info):
             return 1
     return api.CallNextHookEx(None, code, wParam, lParam)
@@ -309,33 +312,36 @@ def _Reinstall() -> None:
 # ---- watchdog ----
 
 
-class _LastInputInfo(ctypes.Structure):
-    _fields_ = [("cbSize", wintypes.UINT), ("dwTime", wintypes.DWORD)]
-
-
 # GetLastInputInfo tick of the first input
 _suspect: list[int | None] = [None]
 
 
-def HookDropped() -> bool:
-    """The mouse hook sees every input, so input the hooks never got means Windows removed them."""
+def HookDropped(trace: Callable[[str], object] = log.debug) -> bool:
+    """Unseen input is only a hint: a mouse report without movement reaches no hook either. The ping proves it."""
     if (_hook["mouse"] is None) or (_hook["thread_id"] == 0):
         return False
-    info = _LastInputInfo(ctypes.sizeof(_LastInputInfo), 0)
-    if not _user32.GetLastInputInfo(ctypes.byref(info)):
+    inputTick = HookPing.LastInputTick()
+    if inputTick is None:
         return False
-    unseenMs = (info.dwTime - _lastEvent[0]) & 0xFFFFFFFF
+    unseenMs = (inputTick - _lastEvent[0]) & 0xFFFFFFFF
     if (unseenMs > 0x7FFFFFFF) or (unseenMs < HOOK_SILENCE_MS):
         _suspect[0] = None
         return False
-    if not _DropConfirmed(info.dwTime):
+    if not _Suspicious(inputTick):
         return False
     _suspect[0] = None
+    alive = HookPing.HooksAlive()
+    if alive is None:
+        trace("Input the hooks did not see, and Windows let no test input through")
+        return False
+    if alive:
+        trace("Input the hooks did not see, but they answer")
+        return False
     api.PostThreadMessageW(_hook["thread_id"], WM_APP_REINSTALL, 0, 0)
     return True
 
 
-def _DropConfirmed(inputTick: int) -> bool:
+def _Suspicious(inputTick: int) -> bool:
     suspect = _suspect[0]
     if (suspect is None) or (((inputTick - suspect) & 0xFFFFFFFF) > DROP_CONFIRM_MS):
         _suspect[0] = inputTick
