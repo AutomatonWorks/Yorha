@@ -35,10 +35,35 @@ class FakeGame:
         return True
 
 
+class SlowMenuGame(FakeGame):
+    """Starts in a menu that takes `closeMs` to close; one just opened ignores Esc for `deafMs`."""
+
+    def __init__(self, closeMs: int, deafMs: int) -> None:
+        super().__init__(0)
+        self.closeMs = closeMs
+        self.deafMs = deafMs
+        self.menuSince = -deafMs
+        self.worldSince = None
+
+    def SendKey(self, _key) -> None:
+        self.now += 30
+        if self.InWorld():
+            self.menuSince = self.now + ESC_TAKES_MS
+            self.worldSince = None
+        elif (self.worldSince is None) and (self.now >= (self.menuSince + self.deafMs)):
+            self.worldSince = self.now + self.closeMs
+            self.menuSince = 0
+
+    def InWorld(self) -> bool:
+        if self.worldSince is None:
+            return self.now < self.menuSince
+        return self.now >= self.worldSince
+
+
 @pytest.fixture
 def play(monkeypatch):
-    def Play(loadedAt: int) -> FakeGame:
-        game = FakeGame(loadedAt)
+    def Play(loadedAt: int = 0, game=None) -> FakeGame:
+        game = game or FakeGame(loadedAt)
         monkeypatch.setattr(Navigation, "IsInScreen", game.IsInScreen)
         monkeypatch.setattr(Navigation, "Sleep", game.Sleep)
         monkeypatch.setattr(Navigation, "TickCount", lambda: game.now)
@@ -61,3 +86,12 @@ def test_AWorldThatLoadsAfterTheEscGetsNoMoreKeys(play):
     assert Navigation.BackToScreen("world", 10, 1400, 0, sendKey=game.SendKey)
     assert game.now == 600
     assert not game.toggles
+
+
+# Both games show the world just as the next Esc goes out, every time, as long as the wait stays 500 ms
+@pytest.mark.parametrize(("closeMs", "deafMs"), [(515, 600), (1045, 0)])
+def test_ALateEscIsNotRepeatedWithTheSameTiming(play, closeMs, deafMs):
+    game = play(game=SlowMenuGame(closeMs, deafMs))
+    assert Navigation.BackToScreen("world", 10, 500, 0, sendKey=game.SendKey)
+    game.Sleep(1000)
+    assert game.InWorld()

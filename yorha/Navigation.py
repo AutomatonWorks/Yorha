@@ -35,6 +35,8 @@ LOAD_TIMEOUT_MS = 30000
 LATE_ESC_MS = 150
 # How long that Esc is given to leave the screen again
 LATE_ESC_SETTLE_MS = 500
+# The wait after each further Esc then: with the same short one, the next Esc comes just as late again
+AFTER_LATE_ESC_MS = 1500
 
 
 # Waits for `pixels` with a generous `timeout` for loads and slow PCs, then lets the screen settle.
@@ -136,6 +138,7 @@ def BackToScreen(pixels, loops: int = 10, delay: int = 500, sleepMs: int = 400, 
         Sleep(LATE_ESC_SETTLE_MS)
         if IsInScreen(pixels, 100, variation):
             return True
+        delay = max(delay, AFTER_LATE_ESC_MS)
     raise ScreenNavError(f"Couldn't get back to {ScreenName(pixels)}")
 
 
