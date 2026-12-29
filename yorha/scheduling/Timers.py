@@ -25,9 +25,10 @@ class _Timer:
 
 
 class _Scheduler:
-    def __init__(self, name: str, forMacro: bool) -> None:
+    def __init__(self, name: str, forMacro: bool, endsWhenEmpty: bool = False) -> None:
         self.name = name
         self.forMacro = forMacro
+        self.endsWhenEmpty = endsWhenEmpty
         self.timers: dict[Callable[[], object], _Timer] = {}
         self.condition = threading.Condition()
         self.thread: threading.Thread | None = None
@@ -42,11 +43,10 @@ class _Scheduler:
                 self.thread.start()
             self.condition.notify_all()
 
-    def Delete(self, fn: Callable[[], object]) -> bool:
+    def Delete(self, fn: Callable[[], object]) -> None:
         with self.condition:
-            removed = self.timers.pop(fn, None) is not None
+            self.timers.pop(fn, None)
             self.condition.notify_all()
-            return removed
 
     def Clear(self) -> None:
         with self.condition:
@@ -66,9 +66,13 @@ class _Scheduler:
             return None, None
         return None, min(timer.due for timer in self.timers.values()) - now
 
-    def _TakeNext(self) -> _Timer:
+    def _TakeNext(self) -> _Timer | None:
+        """None when the thread is to end."""
         with self.condition:
             while True:
+                if self.endsWhenEmpty and (not self.timers):
+                    self.thread = None
+                    return None
                 now = TickCount()
                 timer, waitMs = self._NextDue(now)
                 if timer is not None:
@@ -84,6 +88,8 @@ class _Scheduler:
             MarkMacroThread()
         while True:
             timer = self._TakeNext()
+            if timer is None:
+                return
             try:
                 timer.fn()
             except MacroStopped:
@@ -94,7 +100,8 @@ class _Scheduler:
 
 _background = _Scheduler("ahk-timers", forMacro=False)
 _macro = _Scheduler("macro-timers", forMacro=True)
-# fn -> the scheduler that runs only fn, on its own thread
+# fn -> the scheduler that runs only fn, on its own thread. Kept once cancelled: set again while its tick
+# still runs, fn waits for it instead of running twice at a time
 _own: dict[Callable[[], object], _Scheduler] = {}
 _ownLock = threading.Lock()
 
@@ -104,7 +111,7 @@ def SetTimer(fn: Callable[[], object], periodMs: int = DEFAULT_PERIOD_MS, priori
         _macro.Delete(fn)
         _background.Delete(fn)
         with _ownLock:
-            own = _own.pop(fn, None)
+            own = _own.get(fn)
         if own is not None:
             own.Delete(fn)
         return
@@ -119,10 +126,13 @@ def SetTimer(fn: Callable[[], object], periodMs: int = DEFAULT_PERIOD_MS, priori
 
 def SetTimerOnOwnThread(fn: Callable[[], object], periodMs: int, threadName: str) -> None:
     """A slow tick (screen read, OCR) never holds up "ahk-timers", and theirs never delay it."""
+    if periodMs == 0:
+        SetTimer(fn, 0)
+        return
     with _ownLock:
         scheduler = _own.get(fn)
         if scheduler is None:
-            scheduler = _Scheduler(threadName, forMacro=False)
+            scheduler = _Scheduler(threadName, forMacro=False, endsWhenEmpty=True)
             _own[fn] = scheduler
     scheduler.Set(fn, periodMs, 0)
 

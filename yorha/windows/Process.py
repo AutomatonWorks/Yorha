@@ -206,7 +206,6 @@ def RelaunchAsAdmin(argv: list[str]) -> bool:
 
 # the new copy loads while this one exits, then waits for it before taking shared things (hooks)
 WAIT_FOR_PID_ENV = "AUTOMATON_WAIT_FOR_PID"
-SYNCHRONIZE = 0x00100000
 REPLACED_PROCESS_TIMEOUT_MS = 30000
 
 

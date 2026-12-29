@@ -10,8 +10,9 @@ from yorha import Win32Api as api
 from yorha.Errors import TargetError
 from yorha.keyboard import Input, KeyCodes
 from yorha.keyboard.SendParser import CLICK, DOWN, DOWN_KINDS, PRESS, UP, KeyAction, ParseSend
+from yorha.pointer.Mouse import CLICK_BUTTONS
 from yorha.scheduling.Timing import Sleep
-from yorha.windows.Window import RequireWindow
+from yorha.windows.Window import RequireWindow, _ClassName, _WindowText
 
 WM_KEYDOWN = 0x0100
 WM_KEYUP = 0x0101
@@ -35,10 +36,6 @@ BUTTON_MESSAGES = {
 # wheel vk -> (message, notch sign)
 WHEEL_MESSAGES = {0x9F: (WM_MOUSEWHEEL, 1), 0x9E: (WM_MOUSEWHEEL, -1), 0x9D: (WM_MOUSEHWHEEL, 1),
                   0x9C: (WM_MOUSEHWHEEL, -1)}
-CONTROL_CLICK_BUTTONS = {"left": "lbutton", "l": "lbutton", "right": "rbutton", "r": "rbutton", "middle": "mbutton",
-                         "m": "mbutton", "x1": "xbutton1", "x2": "xbutton2", "wheelup": "wheelup", "wu": "wheelup",
-                         "wheeldown": "wheeldown", "wd": "wheeldown", "wheelleft": "wheelleft", "wl": "wheelleft",
-                         "wheelright": "wheelright", "wr": "wheelright"}
 
 _POSITION = re.compile(r"^\s*x\s*(-?\d+)\s+y\s*(-?\d+)\s*$", re.IGNORECASE)
 _CLICK_OPTION = re.compile(r"\b(NA|Pos|D|U|X\s*-?\d+|Y\s*-?\d+)\b", re.IGNORECASE)
@@ -65,18 +62,6 @@ def _Children(hwnd: int) -> list[int]:
     return found
 
 
-def _ClassName(hwnd: int) -> str:
-    buffer = ctypes.create_unicode_buffer(256)
-    api.GetClassNameW(hwnd, buffer, len(buffer))
-    return buffer.value
-
-
-def _Text(hwnd: int) -> str:
-    buffer = ctypes.create_unicode_buffer(api.GetWindowTextLengthW(hwnd) + 1)
-    api.GetWindowTextW(hwnd, buffer, len(buffer))
-    return buffer.value
-
-
 def _ByClassNN(children: list[int], classNN: str) -> int:
     match = _CLASS_NN.match(classNN)
     if match is None:
@@ -101,7 +86,7 @@ def FindControl(control: str | int, winTitle: str | int = "") -> int:
     if control == "":
         return window
     children = _Children(window)
-    found = _ByClassNN(children, control) or next((child for child in children if control in _Text(child)), 0)
+    found = _ByClassNN(children, control) or next((child for child in children if control in _WindowText(child)), 0)
     if not found:
         raise TargetError(f"Target control not found: {control}")
     return found
@@ -207,7 +192,7 @@ def ControlClick(controlOrPos: str | int = "", winTitle: str | int = "", winText
         raise ValueError("ControlClick does not support WinText")
     parsed = _ClickOptions(options)
     hwnd, x, y = _TargetAndPoint(controlOrPos, winTitle, parsed)
-    vk = KeyCodes.MOUSE_VKS[CONTROL_CLICK_BUTTONS.get(whichButton.lower(), whichButton.lower())]
+    vk = KeyCodes.MOUSE_VKS[CLICK_BUTTONS.get(whichButton.lower(), whichButton.lower())]
     if vk in WHEEL_MESSAGES:
         _PostWheel(hwnd, vk, x, y, clickCount)
         return

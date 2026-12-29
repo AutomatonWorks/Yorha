@@ -45,8 +45,6 @@ class PixelDef:
     def __init__(self, color, position, ratio, name, heightMap: dict) -> None:
         self._map = {}
         self._color = color
-        self._position = position
-        self._ratio = ratio
         self._name = name
 
         for height, entry in heightMap.items():

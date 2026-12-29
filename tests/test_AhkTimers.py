@@ -77,7 +77,6 @@ def test_RaisingCallbackKeepsItsTimer(caplog):
     SetTimer(Boom, PERIOD_MS)
     assert twice.wait(WAIT_S)
     SetTimer(Boom, 0)
-    assert len(calls) >= 2
     assert "boom" in caplog.text
 
 
@@ -167,12 +166,14 @@ def test_OwnThreadTimerKeepsTickingWhileTheSharedThreadIsBusy():
     names = []
     release = threading.Event()
     slowEntered = threading.Event()
+    slowEnded = threading.Event()
     reached = threading.Event()
     wanted = 5
 
     def Slow():
         slowEntered.set()
-        release.wait(WAIT_S)
+        release.wait(2 * WAIT_S)
+        slowEnded.set()
 
     def Own():
         names.append(threading.current_thread().name)
@@ -185,10 +186,40 @@ def test_OwnThreadTimerKeepsTickingWhileTheSharedThreadIsBusy():
     assert slowEntered.wait(WAIT_S)
     SetTimerOnOwnThread(Own, PERIOD_MS, "test-own")
     ticked = reached.wait(WAIT_S)
-    stillBusy = not release.is_set()
+    stillBusy = not slowEnded.is_set()
     release.set()
     assert ticked
     assert stillBusy
     assert _SentinelAfter(5 * PERIOD_MS).wait(WAIT_S)
     assert len(calls) == wanted
     assert set(names) == {"test-own"}
+
+
+def _ThreadsNamed(name):
+    return [thread for thread in threading.enumerate() if thread.name == name]
+
+
+def _WaitUntil(check):
+    deadline = time.monotonic() + WAIT_S
+    while (not check()) and (time.monotonic() < deadline):
+        time.sleep(0.01)
+    return check()
+
+
+def test_ACancelledOwnThreadTimerEndsItsThreadAndCanBeSetAgain():
+    tick, calls = _Counter()
+    for _ in range(3):
+        before = len(calls)
+        SetTimerOnOwnThread(tick, PERIOD_MS, "test-cancelled")
+        assert _WaitUntil(lambda before=before: len(calls) > before)
+        assert len(_ThreadsNamed("test-cancelled")) == 1
+        SetTimer(tick, 0)
+        assert _WaitUntil(lambda: not _ThreadsNamed("test-cancelled"))
+
+
+def test_AnOwnThreadTimerWithNoPeriodIsCancelled():
+    tick, calls = _Counter()
+    SetTimerOnOwnThread(tick, 10_000, "test-zero")
+    SetTimerOnOwnThread(tick, 0, "test-zero")
+    assert _WaitUntil(lambda: not _ThreadsNamed("test-zero"))
+    assert calls == []

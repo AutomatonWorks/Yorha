@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ctypes
+import logging
 import threading
 
 from yorha import Win32Api as api
@@ -18,6 +19,8 @@ from yorha.keyboard.SendParser import (
     ParseSend,
 )
 from yorha.scheduling.Timing import Sleep
+
+log = logging.getLogger(__name__)
 
 KEYEVENTF_EXTENDEDKEY = 0x0001
 KEYEVENTF_KEYUP = 0x0002
@@ -58,10 +61,6 @@ def SendMode(mode: str) -> None:
     _settings["mode"] = SEND_MODES[mode.lower()]
 
 
-def _Buffered(mode: str) -> bool:
-    return mode != EVENT
-
-
 def SendLevel(level: int) -> None:
     if not (0 <= level <= InputLevel.MAX_SEND_LEVEL):
         raise ValueError(f"Invalid SendLevel: {level}")
@@ -93,7 +92,7 @@ class Emitter:
 
     """One by one with the Event delays, or batched into a single SendInput."""
     def __init__(self, mode: str) -> None:
-        self.buffered = _Buffered(mode)
+        self.buffered = (mode != EVENT)
         self.events: list[api.INPUT] = []
 
     def Emit(self, event: api.INPUT) -> None:
@@ -301,18 +300,18 @@ def ReleaseHeldInputs() -> int:
         _persistentModifiers.clear()
         _rememberedModifiers.clear()
     for action in keys:
-        Inject(_KeyInput(action.key, "", up=True))
+        _InjectOrLog(_KeyInput(action.key, "", up=True))
     for vk in buttons:
-        Inject(_ButtonInput(vk, up=True))
+        _InjectOrLog(_ButtonInput(vk, up=True))
     return len(keys) + len(buttons)
 
 
 def TapKey(key: KeyCode) -> None:
     """Always level 0, so the hook never takes its own replay for a new press."""
     if key.isMouse:
-        Inject(_ButtonInput(key.vk, up=False, level=0), _ButtonInput(key.vk, up=True, level=0))
+        _InjectOrLog(_ButtonInput(key.vk, up=False, level=0), _ButtonInput(key.vk, up=True, level=0))
         return
-    Inject(_KeyInput(key, "", up=False, level=0), _KeyInput(key, "", up=True, level=0))
+    _InjectOrLog(_KeyInput(key, "", up=False, level=0), _KeyInput(key, "", up=True, level=0))
 
 
 # ---- mouse button events ----
@@ -361,5 +360,16 @@ def MouseInput(dx: int, dy: int, flags: int) -> api.INPUT:
 
 
 def Inject(*events: api.INPUT) -> None:
+    """OSError when Windows does not take every event (locked screen, UAC prompt)."""
     array = (api.INPUT * len(events))(*events)
-    api.SendInput(len(events), array, ctypes.sizeof(api.INPUT))
+    taken = api.SendInput(len(events), array, ctypes.sizeof(api.INPUT))
+    if taken < len(events):
+        raise OSError(f"Windows took {taken} of {len(events)} input events")
+
+
+# For the hook thread and the release of held keys, where one refused event must not stop the rest
+def _InjectOrLog(*events: api.INPUT) -> None:
+    try:
+        Inject(*events)
+    except OSError:
+        log.exception("Input not sent")

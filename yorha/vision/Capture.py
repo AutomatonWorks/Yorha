@@ -114,8 +114,10 @@ def _Grab(hwnd: int, x1: int, y1: int, x2: int, y2: int) -> Frame:
         if not bitmap:
             raise OSError("CreateDIBSection failed")
         oldBitmap = _gdi32.SelectObject(memDc, bitmap)
-        _gdi32.BitBlt(memDc, 0, 0, width, height, screenDc, origin.x + left, origin.y + top, SRCCOPY)
+        copied = _gdi32.BitBlt(memDc, 0, 0, width, height, screenDc, origin.x + left, origin.y + top, SRCCOPY)
         _gdi32.SelectObject(memDc, oldBitmap)
+        if not copied:
+            raise OSError("BitBlt failed")
         view = np.ctypeslib.as_array(ctypes.cast(bits, ctypes.POINTER(ctypes.c_uint8)), shape=(height, width, 4))
         return Frame(hwnd, view.copy(), left, top)
     finally:
@@ -267,7 +269,11 @@ class ScreenSnapshot:
     def _Pinned(cls) -> Frame | None:
         if getattr(cls._local, "pending", False):
             cls._local.pending = False
-            cls._local.pinned = cls._Capture(0, 0, WHOLE_CLIENT, WHOLE_CLIENT)
+            try:
+                cls._local.pinned = cls._Capture(0, 0, WHOLE_CLIENT, WHOLE_CLIENT)
+            except OSError:
+                # a locked screen: nothing matches until the next capture
+                cls._local.pinned = None
         return getattr(cls._local, "pinned", None)
 
     @classmethod

@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import ctypes
 import threading
 from collections import deque
-from ctypes import wintypes
 from dataclasses import dataclass
 
 from yorha import Win32Api as api
+from yorha.keyboard.HookPing import LastInputTick
 
 KEY_HISTORY_SIZE = 40
 # A_TimeSince* when there is no such hotkey; AHK v2 leaves them blank
@@ -17,10 +16,6 @@ NO_HOTKEY_TIME = -1
 class _Fired:
     name: str
     tick: int
-
-
-class _LastInputInfo(ctypes.Structure):
-    _fields_ = [("cbSize", wintypes.UINT), ("dwTime", wintypes.DWORD)]
 
 
 _lock = threading.Lock()
@@ -111,10 +106,8 @@ def PriorKey() -> str:
 
 
 def TimeIdle() -> int:
-    info = _LastInputInfo(ctypes.sizeof(_LastInputInfo), 0)
-    if not api.GetLastInputInfo(ctypes.byref(info)):
-        return 0
-    return _Since(info.dwTime)
+    tick = LastInputTick()
+    return 0 if (tick is None) else _Since(tick)
 
 
 def _IdleOf(device: str) -> int:

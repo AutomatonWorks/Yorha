@@ -109,6 +109,15 @@ def test_PrefixWithItsOwnHotkeyFiresItOnRelease():
     assert matcher.event(XBUTTON1, False, up=True).fire == ["XButton1"]
 
 
+def test_AReleaseHotkeyOnAPassthroughPrefixFiresOnRelease():
+    matcher = _Matcher("~Tab & 1", "~Tab", "~Tab up")
+    assert matcher.event(TAB, False, up=False).fire == ["~Tab"]
+    assert matcher.event(TAB, False, up=True).fire == ["~Tab up"]
+    matcher.event(TAB, False, up=False)
+    _Press(matcher, ONE)
+    assert matcher.event(TAB, False, up=True).fire == []
+
+
 def test_AltHotkeyMasksTheMenu():
     matcher = _Matcher("!F8")
     matcher.event(LALT, False, up=False)

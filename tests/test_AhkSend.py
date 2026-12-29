@@ -287,3 +287,11 @@ def test_KeysAndButtonsLeftDownAreReleasedOnce(sent):
     assert ahk_input.ReleaseHeldInputs() == 2
     assert len(sent.flat) == 2
     assert ahk_input.ReleaseHeldInputs() == 0
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="SendInput is Windows-only")
+@pytest.mark.parametrize("taken", [0, 1])
+def test_InputWindowsDoesNotTakeIsAnError(monkeypatch, taken):
+    monkeypatch.setattr(ahk_input.api, "SendInput", lambda count, events, size: taken)
+    with pytest.raises(OSError, match=f"took {taken} of 2"):
+        ahk_input.SendInput("a")

@@ -182,7 +182,7 @@ class HotkeyMatcher:
         self._prefixes[vk] = _PrefixState(combos[0].prefix, extended, passthrough)
         decision = Decision(suppress=not passthrough)
         if passthrough:
-            decision.fire = [spec.name for spec in self._PlainMatches(active, vk, extended)]
+            decision.fire = [spec.name for spec in self._PlainMatches(active, vk, extended) if not spec.onRelease]
         return decision
 
     def _PlainMatches(self, active: list[HotkeySpec], vk: int, extended: bool) -> list[HotkeySpec]:
@@ -219,9 +219,12 @@ class HotkeyMatcher:
         return Decision(fire=[spec.name for spec in releases], suppress=suppressed)
 
     def _PrefixUp(self, vk: int, state: _PrefixState) -> Decision:
-        if state.passthrough or state.used:
+        if state.used:
             return Decision(suppress=not state.passthrough)
-        own = [spec.name for spec in self._PlainMatches(self._Active(), vk, state.extended)]
+        matches = self._PlainMatches(self._Active(), vk, state.extended)
+        if state.passthrough:
+            return Decision(fire=[spec.name for spec in matches if spec.onRelease])
+        own = [spec.name for spec in matches]
         if own:
             return Decision(fire=own, suppress=True)
         return Decision(suppress=True, replay=state.key)
